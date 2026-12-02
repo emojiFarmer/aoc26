@@ -1,6 +1,5 @@
 input = "d2.txt"
 prog = fs.readFileSync(input).toString().trim()
-
 wps = "roygbv".split('')
 wps2 = [...wps, ...wps]
 distNext = (pos, wp) => 1 + wps2.slice(1 + (pos % wps.length)).indexOf(wp)
