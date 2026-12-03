@@ -37,7 +37,7 @@ sqAt = (i, j, s) => ok(i, j) && trees[i][j] &&
     ok(i-t, j+s) && trees[i-t][j+s]
 // max span of a square at (i, j) (top, left), allowing for
 // span to go some amount right, then the rest down
-mxSpan = (i, j) => Math.max(i, N - 1 - i) + M - 1 - j
+mxSpan = (i, j) => N - 1 - i + M - 1 - j
 // number of squares at (i, j) (top, left) with positive span
 // first component of span must be at least 1, to avoid
 // duplicates (next corner is always same row or lower, right one
