@@ -51,7 +51,7 @@ nSqAt = (i, j) => {
     for (sp = 1; sp <= spMax; sp++) {
 	for (s = 1; s <= sp; s++) {
 	    t = sp - s
-	    n += sqAt(i, j, s, t)
+            n += sqAt(i, j, s, t)
 	}
     }
     return n
