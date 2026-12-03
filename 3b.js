@@ -46,13 +46,13 @@ nSqAt = (i, j) => {
     n = 0
     spMax = mxSpan(i, j)
     if (spMax <= 0) {
-	return 0
+        return 0
     }
     for (sp = 1; sp <= spMax; sp++) {
-	for (s = 1; s <= sp; s++) {
-	    t = sp - s
+        for (s = 1; s <= sp; s++) {
+            t = sp - s
             n += sqAt(i, j, s, t)
-	}
+        }
     }
     return n
 }
