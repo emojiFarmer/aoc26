@@ -35,19 +35,14 @@ sqAt = (i, j, s, t) => ok(i, j) && trees[i][j] &&
     ok(i+s, j+t) && trees[i+s][j+t] &&
     ok(i+s-t, j+t+s) && trees[i+s-t][j+t+s] &&
     ok(i-t, j+s) && trees[i-t][j+s]
-// max span of a square at (i, j) (top, left), allowing for
-// span to go some amount right, then the rest down
-mxSpan = (i, j) => N - 1 - i + M - 1 - j
 // number of squares at (i, j) (top, left) with positive span
 // first component of span must be at least 1, to avoid
 // duplicates (next corner is always same row or lower, right one
 // slot or further).
 nSqAt = (i, j) => {
     n = 0
-    spMax = mxSpan(i, j)
-    for (sp = 1; sp <= spMax; sp++) {
-        for (s = 1; s <= sp; s++) {
-            t = sp - s
+    for (s = 1; s <= N - 1 - i; s++) {
+        for (t = 0; t <= M - 1 - j; t++) {
             n += sqAt(i, j, s, t)
         }
     }
