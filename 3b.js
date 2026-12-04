@@ -31,7 +31,7 @@ sum = (a) => a.reduce((x, y) => x+y, 0)
 /// coord check
 ok = (i, j) => i >= 0 && j >= 0 && i < N && j < M
 // is there a tree-cornered square at (i, j) (top, left) with side span (s, t) >= (0, 0)?
-sqAt = (i, j, s) => ok(i, j) && trees[i][j] &&
+sqAt = (i, j, s, t) => ok(i, j) && trees[i][j] &&
     ok(i+s, j+t) && trees[i+s][j+t] &&
     ok(i+s-t, j+t+s) && trees[i+s-t][j+t+s] &&
     ok(i-t, j+s) && trees[i-t][j+s]
