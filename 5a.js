@@ -31,12 +31,8 @@ b = [
 
 var v = new Set([0])
 for (var i = 0; i < 3; ++i) {
-    var s = v.size
     var a = Array.from(v)
     a.map((x) => b.map((f) => v.add(f(x))))
-    if (s == v.size) {
-        break
-    }
 }
 
 ans = Array.from(v).reduce((x, y) => x+y, 0)
