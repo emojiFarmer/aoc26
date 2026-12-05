@@ -35,7 +35,7 @@ for (var i = 0; i < 3; ++i) {
     var a = Array.from(v)
     a.map((x) => b.map((f) => v.add(f(x))))
     if (s == v.size) {
-	break
+        break
     }
 }
 
