@@ -103,7 +103,7 @@ console.log(C.get(1)) // (27, 36) -> (47, 30)
 console.log(C.get(2)) // ( 9,  7) -> (29, 59)
 console.log(C.get(3)) // (36, 31) -> (56, 35)
 
-console.log(C.get(2026)) // (14, 14)
-
 // by inspection, (row, col) -> (20 + row, 66 - column)
-console.log([20 + 14, 66 - 14])
+
+n2026 = C.get(2026)
+console.log([20 + n2026[0], 66 - n2026[1]])
