@@ -38,9 +38,8 @@ for (e of edges) {
     nodeMap.get(e[1]).add(e[0])
 }
 
-var N2 = nodeMap.size
 // width of grid
-var N = Math.sqrt(N2)
+var N = Math.sqrt(nodeMap.size)
 
 // shell is all nodes whose neighbour count is < 4
 var shell = new Map()
