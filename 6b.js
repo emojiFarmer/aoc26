@@ -61,8 +61,6 @@ nodeMap.forEach((v, k) => {
 })
 
 shellNodes = new Set(shell.keys())
-shellOnly = new Map()
-shell.forEach((v, k) => shellOnly.set(k, v.intersection(shellNodes)))
 
 // track nodes visited
 seen = new Set()
@@ -89,7 +87,7 @@ var cur = a1
 // trace to next corner
 while (! corners.has(cur)) {
     // move to next node in shell that hasn't been seen
-    cur = Array.from(shellOnly.get(cur).difference(seen))[0]
+    cur = Array.from(shell.get(cur).intersection(shellNodes).difference(seen))[0]
     seen.add(cur)
     C.set(cur, [row, A[row].length])
     A[row].push(cur)
