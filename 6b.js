@@ -50,8 +50,6 @@ dropNode = (n) => {
     nodeMap.forEach(v => v.delete(n))
 }
 
-var clone = structuredClone
-
 // shell is all nodes whose neighbour count is < 4
 var shell = new Map()
 var corners = new Map()
