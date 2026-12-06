@@ -45,11 +45,6 @@ var N2 = nodeMap.size
 // width of grid
 var N = Math.sqrt(N2)
 
-dropNode = (n) => {
-    nodeMap.delete(n)
-    nodeMap.forEach(v => v.delete(n))
-}
-
 // shell is all nodes whose neighbour count is < 4
 var shell = new Map()
 var corners = new Map()
