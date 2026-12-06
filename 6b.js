@@ -15,14 +15,11 @@ lines = fs.readFileSync("d6.txt").toString().trim().split('\n')
 edge = (x, y) => ([Math.min(x, y), Math.max(x, y)])
 
 edges = new Set()
-nodes = new Set()
 lines.map( (l) => {
     var uv = l.split('-')
     var u = Number(uv[0])
-    nodes.add(u)
     var vv = uv[1].split(',').map(Number)
     vv.map((v) => {
-        nodes.add(v)
         edges.add(edge(u, v))
     })
 })
