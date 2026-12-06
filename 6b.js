@@ -1,16 +1,15 @@
-// fs = import("fs")
-// lines = fs.readFileSync("d6.txt").toString().trim().split('\n')
+lines = fs.readFileSync("d6.txt").toString().trim().split('\n')
 
 // example
-lines = `
-7-8
-6-9,8
-1-4,6
-5-7,6,2
-9-2,4
-3-1
-8-3
-`.trim().split('\n')
+// lines = `
+// 7-8
+// 6-9,8
+// 1-4,6
+// 5-7,6,2
+// 9-2,4
+// 3-1
+// 8-3
+// `.trim().split('\n')
 
 // edge from pair 
 edge = (x, y) => ([Math.min(x, y), Math.max(x, y)])
@@ -108,5 +107,12 @@ while (A.length < N) {
 	C.set(cur, [row, i])
     }
 }
+
+console.log(C.get(1)) // (27, 36) -> (47, 30)
+console.log(C.get(2)) // ( 9,  7) -> (29, 59)
+console.log(C.get(3)) // (36, 31) -> (56, 35)
     
-console.log(Array.from(nodeMap.keys())[0])
+console.log(C.get(2026)) // (14, 14)
+
+// by inspection, (row, col) -> (20 + row, 66 - column)
+console.log([20 + 14, 66 - 14])
