@@ -11,7 +11,7 @@ lines = fs.readFileSync("d6.txt").toString().trim().split('\n')
 // 8-3
 // `.trim().split('\n')
 
-// edge from pair 
+// edge from pair
 edge = (x, y) => ([Math.min(x, y), Math.max(x, y)])
 
 edges = new Set()
@@ -22,8 +22,8 @@ lines.map( (l) => {
     nodes.add(u)
     var vv = uv[1].split(',').map(Number)
     vv.map((v) => {
-	nodes.add(v)
-	edges.add(edge(u, v))
+        nodes.add(v)
+        edges.add(edge(u, v))
     })
 })
 
@@ -39,7 +39,7 @@ for (e of edges) {
     ensure(e[1])
     nodeMap.get(e[0]).add(e[1])
     nodeMap.get(e[1]).add(e[0])
-}    
+}
 
 dropNode = (n) => {
     nodeMap.delete(n)
@@ -53,5 +53,5 @@ while (nodeMap.size > 1) {
     nodeMap.forEach((v, k) => {if (v.size < 4) outer.push(k)})
     outer.map(n => dropNode(n))
 }
-    
+
 console.log(Array.from(nodeMap.keys())[0])

@@ -11,7 +11,7 @@ lines = fs.readFileSync("d6.txt").toString().trim().split('\n')
 // 8-3
 // `.trim().split('\n')
 
-// edge from pair 
+// edge from pair
 edge = (x, y) => ([Math.min(x, y), Math.max(x, y)])
 
 edges = new Set()
@@ -22,8 +22,8 @@ lines.map( (l) => {
     nodes.add(u)
     var vv = uv[1].split(',').map(Number)
     vv.map((v) => {
-	nodes.add(v)
-	edges.add(edge(u, v))
+        nodes.add(v)
+        edges.add(edge(u, v))
     })
 })
 
@@ -39,7 +39,7 @@ for (e of edges) {
     ensure(e[1])
     nodeMap.get(e[0]).add(e[1])
     nodeMap.get(e[1]).add(e[0])
-}    
+}
 
 var N2 = nodeMap.size
 // width of grid
@@ -66,7 +66,7 @@ shell.forEach((v, k) => shellOnly.set(k, v.intersection(shellNodes)))
 
 // track nodes visited
 seen = new Set()
- 
+
 // array of nodes (row first)
 var A = [[]]
 
@@ -101,17 +101,17 @@ while (A.length < N) {
     ++row
     A[row] = []
     for (var i = 0; i < N; ++i) {
-	cur = Array.from(nodeMap.get(A[row - 1][i]).difference(seen))[0]
-	seen.add(cur)
-	A[row].push(cur)
-	C.set(cur, [row, i])
+        cur = Array.from(nodeMap.get(A[row - 1][i]).difference(seen))[0]
+        seen.add(cur)
+        A[row].push(cur)
+        C.set(cur, [row, i])
     }
 }
 
 console.log(C.get(1)) // (27, 36) -> (47, 30)
 console.log(C.get(2)) // ( 9,  7) -> (29, 59)
 console.log(C.get(3)) // (36, 31) -> (56, 35)
-    
+
 console.log(C.get(2026)) // (14, 14)
 
 // by inspection, (row, col) -> (20 + row, 66 - column)
