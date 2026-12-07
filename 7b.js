@@ -66,11 +66,14 @@ locOf = (l) => {
     if (knownLoc[l] === null) {
 	return undefined
     }
-    if (path.indexOf(l) >= 0) return undefined
-    path.push(l)
     var loc
     var ee = tree[l]
+    var n = 0
     for (var i in ee) {
+	if (path.indexOf(l+i) >= 0) continue
+	if (i > 0  && n > 0) { path.pop(); n--}
+	path.push(l+i)
+	n++
 	var e = ee[i]
 	if (e.at) {
 	    loc = [e.x, e.y]
@@ -97,7 +100,7 @@ locOf = (l) => {
 	    break
 	}
     }
-    path.pop()
+    while (n-- > 0) {path.pop()}
     if (!loc) {
 	knownLoc[l] = null // dead-end
 	// console.log(l)
@@ -108,7 +111,7 @@ locOf = (l) => {
     return loc
 }
 
-Object.keys(tree).map( i => locOf(i))
-Object.keys(knownLoc).map( i => {if (knownLoc[i] !== null) console.log(i + '\t' + knownLoc[i][0] + '\t' + knownLoc[i][1])})
-//console.log(locOf('SHOVEL'))
-//console.log(locOf('X'))
+//Object.keys(tree).map( i => locOf(i))
+//Object.keys(knownLoc).map( i => {if (knownLoc[i] !== null) console.log(i + '\t' + knownLoc[i][0] + '\t' + knownLoc[i][1])})
+console.log(locOf('SHOVEL'))
+console.log(locOf('X'))
