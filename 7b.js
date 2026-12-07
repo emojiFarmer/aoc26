@@ -63,14 +63,15 @@ locOf = (l) => {
     if (knownLoc[l]) {
 	return knownLoc[l]
     }
+    if (knownLoc[l] === null) {
+	return undefined
+    }
     if (path.indexOf(l) >= 0) return undefined
     path.push(l)
-//    console.log("at "+l)
     var loc
     var ee = tree[l]
     for (var i in ee) {
 	var e = ee[i]
-//	console.log("trying " + JSON.stringify(e,2))
 	if (e.at) {
 	    loc = [e.x, e.y]
 	    break
@@ -98,13 +99,16 @@ locOf = (l) => {
     }
     path.pop()
     if (!loc) {
+	knownLoc[l] = null // dead-end
+	// console.log(l)
+	// console.log(tree[l])
 	return loc
     }
     knownLoc[l] = loc
     return loc
 }
 
-// Object.keys(tree).map( i => locOf(i))
-// Object.keys(knownLoc).map( i => console.log(i + '\t' + knownLoc[i][0] + '\t' + knownLoc[i][1]))
-console.log(locOf('X'))
-console.log(tree['X'])
+Object.keys(tree).map( i => locOf(i))
+Object.keys(knownLoc).map( i => {if (knownLoc[i] !== null) console.log(i + '\t' + knownLoc[i][0] + '\t' + knownLoc[i][1])})
+//console.log(locOf('SHOVEL'))
+//console.log(locOf('X'))
