@@ -23,3 +23,21 @@ parsed.map( p => {
     tree[p.at || p.between || p.offset] = p
 })
 
+locOf = (l) => {
+    var e = tree[l]
+    if (e.at) {
+	return [e.x, e.y]
+    }
+    if (e.offset) {
+	var loc = locOf(e.loc3)
+	return [e.dx + loc[0], e.dy + loc[1]]
+    }
+    if (e.between) {
+	var l1 = locOf(e.loc1)
+	var l2 = locOf(e.loc2)
+	return [ (l1[0] + l2[0]) / 2, (l1[1] + l2[1]) / 2]
+    }
+    throw new Error("whaaa?")
+}
+
+console.log(locOf('SHOVEL'))
