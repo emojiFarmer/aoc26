@@ -25,7 +25,7 @@ invTri = x => {
 lenAfter = (N) => seed.length + N * (N + 1) / 2
 
 // at what step did string reach length at least x?
-stageOf = (x) => x < seed.length ? 0 : invTri(x - seed.length)
+stepOf = (x) => x < seed.length ? 0 : invTri(x - seed.length)
 
 // index of char in string after previous stage that was copied to get char at index x?
 // (index is origin 0)
@@ -33,7 +33,7 @@ prev = (x) => {
     if (x < seed.length) {
         return x
     }
-    var N = stageOf(x + 1)
+    var N = stepOf(x + 1)
     var lenPrev = lenAfter(N - 1)
     var d = x - (lenPrev - 1)
     return 2 * N - 1 - d
