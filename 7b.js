@@ -28,9 +28,9 @@ treeAdd = (k, v) => {
     }
 }
 
-// accumulate extra lines that set locs equal to each other
-// based on deductions from existing lines
-var nm = new Set();
+// accumulate pairs of locations to be merged, inferred
+// from existing instructions
+var toMerge = new Set();
 
 betweens = new Map();
 betweenAdd = (n, l1, l2) => {
@@ -38,7 +38,7 @@ betweenAdd = (n, l1, l2) => {
     if (!betweens.has(lab)) {
 	betweens.set(lab, [n])
     } else {
-	betweens.get(lab).map( v => nm.add(n + " is +0,+0 from " + v))
+	betweens.get(lab).map( v => toMerge.add(n + " is +0,+0 from " + v))
 	betweens.get(lab).push(n)
     }
 };
@@ -49,7 +49,7 @@ offsetAdd = (n, l3, dx, dy) => {
     if (!offsets.has(lab)) {
 	offsets.set(lab, [n])
     } else {
-	offsets.get(lab).map( v => nm.add(n + " is +0,+0 from " + v))
+	offsets.get(lab).map( v => toMerge.add(n + " is +0,+0 from " + v))
 	offsets.get(lab).push(n)
     }
 };
@@ -108,7 +108,7 @@ parsed.map(compile);
 // look for nodes S so that S is between A and C and between A and B,
 // which means C=B
 var num = 0;
-var addpair = (x, y) => {if (x != y) nm.add((x<y?x:y) + " is +0,+0 from " + (x<y?y:x));};
+var addpair = (x, y) => {if (x != y) toMerge.add((x<y?x:y) + " is +0,+0 from " + (x<y?y:x));};
 tree.forEach( (v, k) => {
     v.forEach( e1 => {
 	v.forEach (e2 => {
@@ -145,7 +145,7 @@ tree.forEach( (v, k) => {
 // look for nodes A that have both an offset relationship with B and a 'between/mirros' relationship
 // with B and a third node C.  This implies an offset relationship between A and C.
 var num3 = 0;
-var addpairoffset = (x, y, dx, dy) => {if (x != y) nm.add(x + " is " +(dx >=0 ? "+"+dx : dx) +"," + (dy >= 0 ? "+"+dy : dy) + " from " + y)}
+var addpairoffset = (x, y, dx, dy) => {if (x != y) toMerge.add(x + " is " +(dx >=0 ? "+"+dx : dx) +"," + (dy >= 0 ? "+"+dy : dy) + " from " + y)}
 tree.forEach( (v, k) => {
     v.forEach( e1 => {
 	v.forEach (e2 => {
@@ -172,7 +172,7 @@ tree.forEach( (v, k) => {
 });
 
 
-lines = [...lines, ...Array.from(nm)]
+lines = [...lines, ...Array.from(toMerge)]
 parsed = lines.map( l => rx.exec(l).groups);
 console.log(tree.size)
 tree.clear()
@@ -318,7 +318,7 @@ treeAdd = (k, v) => {
 
 // accumulate extra lines that set locs equal to each other
 // based on deductions from existing lines
-var nm = new Set();
+var toMerge = new Set();
 
 betweens = new Map();
 betweenAdd = (n, l1, l2) => {
@@ -326,7 +326,7 @@ betweenAdd = (n, l1, l2) => {
     if (!betweens.has(lab)) {
 	betweens.set(lab, [n])
     } else {
-	betweens.get(lab).map( v => nm.add(n + " is +0,+0 from " + v))
+	betweens.get(lab).map( v => toMerge.add(n + " is +0,+0 from " + v))
 	betweens.get(lab).push(n)
     }
 };
@@ -337,7 +337,7 @@ offsetAdd = (n, l3, dx, dy) => {
     if (!offsets.has(lab)) {
 	offsets.set(lab, [n])
     } else {
-	offsets.get(lab).map( v => nm.add(n + " is +0,+0 from " + v))
+	offsets.get(lab).map( v => toMerge.add(n + " is +0,+0 from " + v))
 	offsets.get(lab).push(n)
     }
 };
@@ -396,7 +396,7 @@ parsed.map(compile);
 // look for nodes S so that S is between A and C and between A and B,
 // which means C=B
 var num = 0;
-var addpair = (x, y) => {if (x != y) nm.add((x<y?x:y) + " is +0,+0 from " + (x<y?y:x));};
+var addpair = (x, y) => {if (x != y) toMerge.add((x<y?x:y) + " is +0,+0 from " + (x<y?y:x));};
 tree.forEach( (v, k) => {
     v.forEach( e1 => {
 	v.forEach (e2 => {
@@ -433,7 +433,7 @@ tree.forEach( (v, k) => {
 // look for nodes A that have both an offset relationship with B and a 'between/mirros' relationship
 // with B and a third node C.  This implies an offset relationship between A and C.
 var num3 = 0;
-var addpairoffset = (x, y, dx, dy) => {if (x != y) nm.add(x + " is " +(dx >=0 ? "+"+dx : dx) +"," + (dy >= 0 ? "+"+dy : dy) + " from " + y)}
+var addpairoffset = (x, y, dx, dy) => {if (x != y) toMerge.add(x + " is " +(dx >=0 ? "+"+dx : dx) +"," + (dy >= 0 ? "+"+dy : dy) + " from " + y)}
 tree.forEach( (v, k) => {
     v.forEach( e1 => {
 	v.forEach (e2 => {
@@ -460,7 +460,7 @@ tree.forEach( (v, k) => {
 });
 
 
-lines = [...lines, ...Array.from(nm)]
+lines = [...lines, ...Array.from(toMerge)]
 parsed = lines.map( l => rx.exec(l).groups);
 console.log(tree.size)
 tree.clear()
