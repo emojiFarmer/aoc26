@@ -31,7 +31,9 @@ lines = fs.readFileSync("d9.txt").toString().trim().split('\n')
 // L-J
 // ` .trim().split('\n')
 
-lines = lines.map(l => l.split(''))
+lines = lines.map(l => l.replaceAll('-','─').replaceAll('|', '│').replaceAll('F', '┌').replaceAll('7','┐').replaceAll('L','└').replaceAll('J','┘').replaceAll('.','·').split(''))
+
+// ─│┌┐└┘
 
 N = lines.length
 M = lines[0].length
@@ -39,45 +41,40 @@ M = lines[0].length
 // convention here: i is row (from 0 at top) and j is column (from 0 at left)
 
 // neighbours which must feed into a square, and their bit flags
-mustFeed = [                       
-    { dj: -1, di:  0, s: "-LF", b: 1}, // →
-    { dj:  1, di:  0, s: "-J7", b: 2}, // ←
-    { dj:  0, di:  1, s: "|JL", b: 4}, // ↑
-    { dj:  0, di: -1, s: "|7F", b: 8}, // ↓
+mustFeed = [
+    { dj: -1, di:  0, s: "─└┌", b: 1}, // →
+    { dj:  1, di:  0, s: "─┘┐", b: 2}, // ←
+    { dj:  0, di:  1, s: "│┘└", b: 4}, // ↑
+    { dj:  0, di: -1, s: "│┐┌", b: 8}, // ↓
 ]
 
-// neighbours which can feed into a square, and their bit values
-canFeed = [                       
-    { dj: -1, di:  0, s: ".-LF", b: 1}, // →
-    { dj:  1, di:  0, s: ".-J7", b: 2}, // ←
-    { dj:  0, di:  1, s: ".|JL", b: 4}, // ↑
-    { dj:  0, di: -1, s: ".|7F", b: 8}, // ↓
-]
+// Neighbours which can feed into a square, and their bit values
+canFeed = mustFeed.map(v => {let u = structuredClone(v); u.s += "·"; return u})
 
 // deduction when two feeders' bits sum to the index
 deduced = [
-    '.', //  0
-    '.', //  1
-    '.', //  2
-    '-', //  3 = → ← 
-    '.', //  4
-    '7', //  5 = → ↑
-    'F', //  6 = ← ↑
-    '.', //  7
-    '.', //  8
-    'J', //  9 = → ↓
-    'L', // 10 = ← ↓
-    '.', // 11
-    '|', // 12 = ↑ ↓
-    '.', // 13
-    '.', // 14
-    '.', // 15
+    '·', //  0
+    '·', //  1
+    '·', //  2
+    '─', //  3 = → ←
+    '·', //  4
+    '┐', //  5 = → ↑
+    '┌', //  6 = ← ↑
+    '·', //  7
+    '·', //  8
+    '┘', //  9 = → ↓
+    '└', // 10 = ← ↓
+    '·', // 11
+    '│', // 12 = ↑ ↓
+    '·', // 13
+    '·', // 14
+    '·', // 15
 ]
 
 ok = (i, j) => (i >= 0 && j >= 0 && i < N && j < N)
 
 deduce = (i, j) => {
-    if (lines[i][j] != '.') {
+    if (lines[i][j] != '·') {
         return false
     }
     // check first for a connection between two neighbours
@@ -96,7 +93,7 @@ deduce = (i, j) => {
             }
         }
         var got = deduced[n]
-        if (got != '.') {
+        if (got != '·') {
             lines[i][j] = got
             return true
         }
@@ -113,14 +110,14 @@ pass = () => {
 while (pass()) {}
 
 cost = {
-    '.': 0,
+    '·': 0,
     '#': 0,
-    '|': 2,
-    '-': 3,
-    'F': 5,
-    '7': 7,
-    'L': 11,
-    'J': 13
+    '│': 2,
+    '─': 3,
+    '┌': 5,
+    '┐': 7,
+    '└': 11,
+    '┘': 13
 }
 
 costAt = (i, j) => ((1000 * j + i + 1) * cost[lines[i][j]])
