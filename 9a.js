@@ -36,6 +36,8 @@ lines = lines.map(l => l.split(''))
 N = lines.length
 M = lines[0].length
 
+// convention here: i is row (from 0 at top) and j is column (from 0 at left)
+
 // neighbours which must feed into a square, and their bit flags
 mustFeed = [                       
     { dj: -1, di:  0, s: "-LF", b: 1}, // →
@@ -72,7 +74,6 @@ deduced = [
     '.', // 15
 ]
 
-// convention here: i is row (from 0 at top) and j is column (from 0 at left)
 ok = (i, j) => (i >= 0 && j >= 0 && i < N && j < N)
 
 deduce = (i, j) => {
