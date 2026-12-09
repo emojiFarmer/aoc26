@@ -77,28 +77,28 @@ ok = (i, j) => (i >= 0 && j >= 0 && i < N && j < N)
 
 deduce = (i, j) => {
     if (lines[i][j] != '.') {
-	return false
+        return false
     }
     // check first for a connection between two neighbours
     // that *must* feed this slot; if none found, check for
     // one between two neighbours that *can* feed this slot,
     // but only if there are *only* two such neighbours.
     for (feed of [mustFeed, canFeed]) {
-	var n = 0
-	for (var f of feed) {
-	    var ii = i + f.di
-	    var jj = j + f.dj
-	    if (ok(ii, jj)) {
-		if (f.s.indexOf(lines[ii][jj]) >= 0) {
-		    n += f.b
-		}
-	    }
-	}
-	var got = deduced[n]
-	if (got != '.') {
-	    lines[i][j] = got
-	    return true
-	}
+        var n = 0
+        for (var f of feed) {
+            var ii = i + f.di
+            var jj = j + f.dj
+            if (ok(ii, jj)) {
+                if (f.s.indexOf(lines[ii][jj]) >= 0) {
+                    n += f.b
+                }
+            }
+        }
+        var got = deduced[n]
+        if (got != '.') {
+            lines[i][j] = got
+            return true
+        }
     }
     return false
 }
