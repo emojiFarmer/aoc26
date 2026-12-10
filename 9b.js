@@ -160,8 +160,8 @@ allowedMoves = {
 //
 // a saved move
 // {
-//   m: {di, dj, d}, // the move (d includes the possible chars to put into the destination)
-//   c: char from the loc the move went into
+//   dim: {di, dj, d}, // the move (d includes the possible chars to put into the destination)
+//   s: char from the loc the move went into
 //   i: int // index into m.d of the char placed into the destination, when c =='·'
 // }
 
@@ -173,7 +173,7 @@ savedMoves = []
 tagsSeen = new Set()
 
 // make a move with a different s value
-modMove = (m, s) => ({ di: m.di, dj: m.dj, s:s })
+modMove = (m, s, seg) => ({ di: m.di, dj: m.dj, s:s, seg:seg })
 
 // move
 moveBy = (c, m) => ({i: c.i + m.di, j: c.j + m.dj})
@@ -199,7 +199,7 @@ getMoves = ({i, j}) => {
 	if (m.s.indexOf(cDest) < 0) {
 	    continue
 	}
-	rv.push(modMove(m, ''))
+	rv.push(modMove(m, '', true))
     }
     return(rv)
 }
@@ -218,28 +218,34 @@ first = () => {
 // cur = first()
 cur = {i: 0, j: 3}
 NN = N * M
-pathNodes = new Set()
-pathNodes.add(tag(cur))
+pathNodes = 1
 movesDone = []
 
 isBack = (m1, m2) => (m1.di == -m2.di && m1.dj == -m2.dj)
 
 backtrack = false
 var m
-while(pathNodes.size < NN && pathNodes.size > 0) {
+while(pathNodes < NN && pathNodes > 0) {
     if (backtrack) {
 	if (movesDone.length == 0) {
-	    break
+	    backtrack = false
+	    console.log("Got down to ", pathNodes)
+	    m = getMoves(cur)[1]
+	    continue
 	}
 //	console.log("removing ", cur)
-//	console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
-	pathNodes.delete(tag(cur))
+	pathNodes--
 	m = movesDone.pop()
+	if (! m.seg) {
+	    lines[cur.i][cur.j] = cDot
+	    console.log(lines.map(l=>l.join('').slice(0, 40)).slice(0, 20).join('\n') + "\n\n")
+	}
 	cur = unMoveBy(cur, m)
 	if (m.s.length == 0) {
 	    continue
 	}
 	backtrack = false
+	console.log("Got down to ", pathNodes)
 	m = modMove(m, m.s.slice(1))
     } else if (!m) {
 	mm = getMoves(cur)
@@ -251,7 +257,8 @@ while(pathNodes.size < NN && pathNodes.size > 0) {
 	}
 	if (mm.length == 0) {
 	    backtrack = true
-	    console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
+	    console.log("Got up to ", pathNodes)
+//	    console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
 	    continue
 	}
 	m = mm[0]
@@ -260,15 +267,16 @@ while(pathNodes.size < NN && pathNodes.size > 0) {
     if (m.s.length > 0 && lines[cur.i][cur.j] == cDot) {
 	lines[cur.i][cur.j] = m.s[0]
 	m = modMove(m, m.s.slice(1))
+	console.log(lines.map(l=>l.join('').slice(0, 40)).slice(0, 20).join('\n') + "\n\n")
     }
 //    console.log("adding ", cur, "; got to ", lines[cur.i][cur.j])
     movesDone.push(m)
     m = null
 //    console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
-    pathNodes.add(tag(cur))
+    pathNodes++
 }
 
-console.log("Got: ",pathNodes.size)
+console.log("Got: ",pathNodes)
 console.log(lines.map(l=>l.join('')).join('\n'))
 cost = {
     [cDot]: 0,
