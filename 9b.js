@@ -73,10 +73,15 @@ deduced = [
     cDot, // 15
 ]
 
-ok = (i, j) => (i >= 0 && j >= 0 && i < N && j < M)
+ok = ({i, j}) => (i >= 0 && j >= 0 && i < N && j < M)
+// move
+moveBy    = ({i, j}, m) => ({i: i + m.di, j: j + m.dj})
+unMoveBy  = ({i, j}, m) => ({i: i - m.di, j: j - m.dj})
+cellAt    = ({i, j})    => lines[i][j]
+setCellAt = ({i, j}, v) => lines[i][j] = v
 
-deduce = (i, j) => {
-    if (lines[i][j] != cDot) {
+deduce = ({i, j}) => {
+    if (cellAt({i, j}) != cDot) {
         return false
     }
     // check first for a connection between two neighbours
@@ -86,17 +91,16 @@ deduce = (i, j) => {
     for (feed of [mustFeed, canFeed]) {
         var n = 0
         for (var f of feed) {
-            var ii = i + f.di
-            var jj = j + f.dj
-            if (ok(ii, jj)) {
-                if (f.s.indexOf(lines[ii][jj]) >= 0) {
+	    var to = moveBy({i, j}, f)
+            if (ok(to)) {
+                if (f.s.indexOf(cellAt(to)) >= 0) {
                     n += f.b
                 }
             }
         }
         var got = deduced[n]
         if (got != cDot) {
-            lines[i][j] = got
+            setCellAt({i, j}, got)
             return true
         }
     }
@@ -105,14 +109,15 @@ deduce = (i, j) => {
 
 pass = () => {
     var nn = 0
-    lines.map((v, i) => v.map( (v, j) => (nn += deduce(i, j))))
+    lines.map((v, i) => v.map( (v, j) => (nn += deduce({i, j}))))
+    console.log(nn)
     return(nn)
 }
 
 while (pass()) {}
 
-// temporary: top 20 lines
-//console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
+// emporary: top 20 lines
+console.log(lines.map(l=>l.join('')).slice(0).join('\n'))
 
 // start following a path from the first trace.  Whenever there is
 // a choice, record it to allow for backtracking. Only make a choice
@@ -152,39 +157,31 @@ allowedMoves = {
     ]
 }
 
-// the cursor location looks like this:
-// {
-//  i: int, // row
-//  j: int, // col
-// }
-//
 // a saved move
 // {
-//   dim: {di, dj, d}, // the move (d includes the possible chars to put into the destination)
-//   s: char from the loc the move went into
-//   i: int // index into m.d of the char placed into the destination, when c =='·'
+//   di, dj: amount moved by
+//   s: char(s) still to try for a move that was into an empty cell
+//   seg: true if the move was into a cell that already held a segment
 // }
 
 // get a tag for the cell at x
 tag = (x) => (x.i + "," + x.j)
 
-// track the moves we have made and the cells we have visited
+// track the moves we have made
 savedMoves = []
-tagsSeen = new Set()
 
 // make a move with a different s value
 modMove = (m, s, seg) => ({ di: m.di, dj: m.dj, s:s, seg:seg })
 
 // move
-moveBy = (c, m) => ({i: c.i + m.di, j: c.j + m.dj})
-unMoveBy = (c, m) => ({i: c.i - m.di, j: c.j - m.dj})
+moveBy   = ({i, j}, m) => ({i: i + m.di, j: j + m.dj})
+unMoveBy = ({i, j}, m) => ({i: i - m.di, j: j - m.dj})
 
-// get move possible from cur which has i, j
+// get move possible from location
 getMoves = ({i, j}) => {
     var mm = allowedMoves[lines[i][j]]
     var rv = []
-    for (var im in mm) {
-	var m = mm[im]
+    for (var m of mm) {
 	var ni = i + m.di
 	var nj = j + m.dj
 	// skip if move takes us off-grid
