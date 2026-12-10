@@ -78,7 +78,7 @@ ok = ({i, j}) => (i >= 0 && j >= 0 && i < N && j < M)
 moveBy    = ({i, j}, m) => ({i: i + m.di, j: j + m.dj})
 unMoveBy  = ({i, j}, m) => ({i: i - m.di, j: j - m.dj})
 cellAt    = ({i, j})    => lines[i][j]
-setCellAt = ({i, j}, v) => lines[i][j] = v
+setCellAt = ({i, j}, v) => {lines[i][j] = v}
 
 deduce = ({i, j}) => {
     if (cellAt({i, j}) != cDot) {
@@ -116,7 +116,7 @@ pass = () => {
 
 while (pass()) {}
 
-// emporary: top 20 lines
+console.log("After deduction")
 console.log(lines.map(l=>l.join('')).slice(0).join('\n'))
 
 // start following a path from the first trace.  Whenever there is
@@ -149,7 +149,7 @@ allowedMoves = {
     ],
     '└': [
 	{ dj:  1, di:  0, s: "─┐┘"}, // →
-	{ dj:  0, di: -1, s: "─┌┐"}  // ↑
+	{ dj:  0, di: -1, s: "│┌┐"}  // ↑
     ],
     '┘': [
 	{ dj: -1, di:  0, s: "─┌└"}, // ←
@@ -160,18 +160,17 @@ allowedMoves = {
 // a saved move
 // {
 //   di, dj: amount moved by
-//   s: char(s) still to try for a move that was into an empty cell
-//   seg: true if the move was into a cell that already held a segment
+//   c: if present, it's the segment char that was placed into the empty target cell
 // }
 
 // get a tag for the cell at x
-tag = (x) => (x.i + "," + x.j)
+tag = ({i, j}) => (i + "," + j)
 
 // track the moves we have made
 savedMoves = []
 
-// make a move with a different s value
-modMove = (m, s, seg) => ({ di: m.di, dj: m.dj, s:s, seg:seg })
+// create a saved move from m and a character
+makeSavedMove = (m, c) => ({ di: m.di, dj: m.dj, c:c})
 
 // move
 moveBy   = ({i, j}, m) => ({i: i + m.di, j: j + m.dj})
@@ -179,24 +178,28 @@ unMoveBy = ({i, j}, m) => ({i: i - m.di, j: j - m.dj})
 
 // get move possible from location
 getMoves = ({i, j}) => {
-    var mm = allowedMoves[lines[i][j]]
     var rv = []
+    var mm = allowedMoves[lines[i][j]]
+    if (! mm) {
+	return rv
+    }
     for (var m of mm) {
-	var ni = i + m.di
-	var nj = j + m.dj
+	var ncur = moveBy({i, j}, m)
 	// skip if move takes us off-grid
-	if (! ok(ni, nj)) {
+	if (! ok(ncur)) {
 	    continue
 	}
-	var cDest = lines[ni][nj]
+	var cDest = cellAt(ncur)
 	if (cDest == cDot) {
-	    rv.push(m)
+	    for (c of m.s) {
+		rv.push(makeSavedMove(m, c))
+	    }
 	    continue
 	}
 	if (m.s.indexOf(cDest) < 0) {
 	    continue
 	}
-	rv.push(modMove(m, '', true))
+	rv.push(makeSavedMove(m))
     }
     return(rv)
 }
@@ -215,65 +218,96 @@ first = () => {
 // cur = first()
 cur = {i: 0, j: 3}
 NN = N * M
-pathNodes = 1
-movesDone = []
 
 isBack = (m1, m2) => (m1.di == -m2.di && m1.dj == -m2.dj)
 
+showLocal = () => {
+    var ilo = Math.max(0, cur.i-17)
+    var ihi = Math.min(N-1, ilo+35)
+    var jlo = Math.max(0, cur.j-40)
+    var jhi = Math.min(M-1, jlo+80)
+    console.log(lines.slice(ilo, ihi).map(l=>l.slice(jlo,jhi).join('')).join('\n'))
+}
+	       
+    
 backtrack = false
-var m
-while(pathNodes < NN && pathNodes > 0) {
+
+segSet = 0
+dotsSet = 0
+maxPathNodes = 0
+maxMovesDone = 0
+pathNodes = 0
+movesDone = []
+var mm = [] // set of moves to try from current location
+while(pathNodes < NN) {
+    //    console.log("at " + JSON.stringify(cur))
+    u = 0
+    if (pathNodes > maxPathNodes) {
+	maxPathNodes = pathNodes
+	if (maxPathNodes % 500 == 0 || maxPathNodes >= 8500) {
+	    console.log("path nodes up to ", maxPathNodes, "\n\n\n\n")
+	    console.log(lines.map(l=>l.join('')).join('\n'))
+	}
+    }
+    if (movesDone.length > maxMovesDone) {
+	maxMovesDone = movesDone.length
+    }
+    
+//    console.log("pathNodes: ", pathNodes.size)
     if (backtrack) {
 	if (movesDone.length == 0) {
-	    backtrack = false
-	    console.log("Got down to ", pathNodes)
-	    m = getMoves(cur)[1]
-	    continue
+	    throw new Error("reset entire path!!")
 	}
 //	console.log("removing ", cur)
 	pathNodes--
-	m = movesDone.pop()
-	if (! m.seg) {
-	    lines[cur.i][cur.j] = cDot
-	    console.log(lines.map(l=>l.join('').slice(0, 40)).slice(0, 20).join('\n') + "\n\n")
+//	showLocal()
+	mm = movesDone.pop()
+//	console.log("backtracking; saved moves are: " + JSON.stringify(mm))
+	m = mm.shift()
+	if (m.c) {
+	    setCellAt(cur, cDot)
+	    ++dotsSet
+//	    showLocal()
 	}
 	cur = unMoveBy(cur, m)
-	if (m.s.length == 0) {
-	    continue
+	if (mm.length == 0) {
+	    continue // nothing else to try from here, keep backtracking
 	}
 	backtrack = false
-	console.log("Got down to ", pathNodes)
-	m = modMove(m, m.s.slice(1))
-    } else if (!m) {
+    }
+    if (mm.length == 0) {
 	mm = getMoves(cur)
-	if (mm.length > 0) {
-	    // skip the first move if we've done a move and it is back the same way
-	    if (movesDone.length > 0 && isBack(mm[0], movesDone.slice(-1)[0])) {
-		mm.shift()
-	    }
-	}
-	if (mm.length == 0) {
-	    backtrack = true
-	    console.log("Got up to ", pathNodes)
-//	    console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
-	    continue
-	}
-	m = mm[0]
     }
+    // console.log("last move was " + JSON.stringify(movesDone.slice(-1)[0][0]))
+    // skip any moves that are back in the same direction from which we came
+    while (mm.length > 0 && movesDone.length > 0 && isBack(mm[0], movesDone.slice(-1)[0][0])) {
+//	showLocal()
+//	console.log("Skipping first move of ", mm, " because of ", movesDone.slice(-1)[0][0])
+	mm.shift()
+    }
+//    showLocal()
+    if (mm.length == 0) {
+//	console.log("backtrack from ", JSON.stringify(cur), " val = ", cellAt(cur), " last move was ", JSON.stringify(movesDone.slice(-1)[0][0]))
+	backtrack = true
+	continue
+    }
+    m = mm[0]
     cur = moveBy(cur, m)
-    if (m.s.length > 0 && lines[cur.i][cur.j] == cDot) {
-	lines[cur.i][cur.j] = m.s[0]
-	m = modMove(m, m.s.slice(1))
-	console.log(lines.map(l=>l.join('').slice(0, 40)).slice(0, 20).join('\n') + "\n\n")
+    if (m.c) {
+	setCellAt(cur, m.c)
+	++segSet
+    } else {
+//	console.log('(',cur.i,',',cur.j,') == ',cellAt(cur))
     }
-//    console.log("adding ", cur, "; got to ", lines[cur.i][cur.j])
-    movesDone.push(m)
-    m = null
+    movesDone.push(mm)
+    mm = []
 //    console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
     pathNodes++
+//    showLocal()
+//    console.log(pathNodes.size)
 }
 
-console.log("Got: ",pathNodes)
+console.log("Got: ", pathNodes, segSet, dotsSet)
 console.log(lines.map(l=>l.join('')).join('\n'))
 cost = {
     [cDot]: 0,
