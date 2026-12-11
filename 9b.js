@@ -76,6 +76,8 @@ deduced = [
 ok = ({i, j}) => (i >= 0 && j >= 0 && i < N && j < M)
 cellAt    = ({i, j})    => lines[i][j]
 setCellAt = ({i, j}, v) => {lines[i][j] = v}
+moveBy    = ({i, j}, m) => ({i: i + m.di, j: j + m.dj})
+unMoveBy  = ({i, j}, m) => ({i: i - m.di, j: j - m.dj})
 
 deduce = ({i, j}) => {
     if (cellAt({i, j}) != cDot) {
@@ -155,8 +157,8 @@ allowedMoves = {
     '·' : [
 	{ dj: -1, di:  0, s: "─┌└"}, // ←
 	{ dj:  1, di:  0, s: "─┐┘"}, // →
-	{ dj:  0, di:  1, s: "│└┘"}  // ↓
-	{ dj:  0, di: -1, s: "│┌┐"},  // ↑
+	{ dj:  0, di:  1, s: "│└┘"},  // ↓
+	{ dj:  0, di: -1, s: "│┌┐"}  // ↑
     ]
 }
 
@@ -170,8 +172,8 @@ allowedMoves = {
 //   - if backtracking through a saved segment, jump immediately to its other end, popping the saved segment
 //   - remember the last segment traversed for 1 turn, and don't
 
-// segment table is a Map
-segs = new Map()
+// allSegs is a Map
+allSegs = new Map()
 
 // each map key is a cell tag
 // each map value is a saved cell of the segment type; ie:
@@ -179,7 +181,10 @@ segs = new Map()
 //   seg: [{i,j}, {i, j}] // first and last cell of the segment
 //   n: number of cells in the segment
 // }
-//
+
+// segCells is a set of tags of all cells belonging to a segment
+segCells = new Set()
+
 // movesDone is an array of arrays.  The outer array is one element per move.
 // the inner array is the set of possible moves from the source cell.  The first
 // element is the move actually taken.
@@ -191,33 +196,47 @@ segs = new Map()
 // get a tag for a cell
 tag = ({i, j}) => (i + "," + j)
 
+// are we backtracking?
+backtrack = false
+
+// number of cells in current path
+var pathCells
+
+// did the last move include jumping a segment?
+justJumpedSeg = false
 
 // if at the end of a segment, move to its other end
+// and if so, set justJumpedSeg to true; otherwise, to false
 maybeJumpSeg = ({i, j}) => {
-    var seg = segs.get(tag({i, j}))
+    var seg = allSegs.get(tag({i, j}))
     if (seg) {
+	justJumpedSeg = true
+	pathCells += (backtrack ? -1 : 1) * seg.n
 	if (i == seg[0].i && j == seg[0].j) {
 	    return seg[1]
 	} else {
 	    return seg[0]
 	}
     }
+    justJumpedSeg = false
     return {i, j}
-)
+}
 
 // move from a cell by a move
 // if we land at one end of a segment, jump to its other end
-moveBy = ({i, j}, m) => {
+moveByFast = ({i, j}, m, test) => {
     var rv = {i: i + m.di, j: j + m.dj}
-    rv = maybeJumpSeg{rv}
+    ++pathCells
+    rv = maybeJumpSeg(rv)
     return rv
 }
 
-// undo the move that led to a cell
-// if we land at one end of a segment, jump to its other end
-unMoveBy = ({i, j}, m) => {
+// undo the move that led to a cell,
+// including jumping a segment
+unMoveByFast = ({i, j}, m) => {
     var rv = {i: i - m.di, j: j - m.dj}
-    rv = maybeJumpSeg{rv}
+    --pathCells
+    rv = maybeJumpSeg(rv)
     return rv
 }
 
@@ -226,34 +245,6 @@ savedMoves = []
 
 // create a saved move from m and a character
 makeSavedMove = (m, c) => ({ di: m.di, dj: m.dj, c:c})
-
-var pathCells
-// move
-moveBy   = ({i, j}, m) => {
-    if (m.di) { // normal move
-	++pathCells
-	return {i: i + m.di, j: j + m.dj}
-    }
-    // segment move
-    pathCells += m.size
-    if (i == m.ends[0].i && j == m.ends[0].j) {
-	return {i: m.ends[1].i, j: m.ends[1].j}
-    }
-    return  {i: m.ends[0].i, j: m.ends[0].j}
-}
-
-unMoveBy = ({i, j}, m) => {
-    if (m.di) { // normal move
-	--pathCells
-	return {i: i - m.di, j: j - m.dj}
-    }
-    // segment move (identical code to above)
-    pathCells -= m.size
-    if (i == m.ends[0].i && j == m.ends[0].j) {
-	return {i: m.ends[1].i, j: m.ends[1].j}
-    }
-    return  {i: m.ends[0].i, j: m.ends[0].j}
-}
 
 // get move possible from location
 getMoves = ({i, j}) => {
@@ -283,8 +274,7 @@ getMoves = ({i, j}) => {
     return(rv)
 }
 
-
-cur = {i: 0, j: 1}
+cur = {i: 0, j: 0}
 NN = N * M
 
 showLocal = () => {
@@ -295,62 +285,54 @@ showLocal = () => {
     console.log(lines.slice(ilo, ihi).map(l=>l.slice(jlo,jhi).join('')).join('\n'))
 }
 
-
-backtrack = false
-
 segSet = 0
 dotsSet = 0
 maxPathCells = 0
 maxMovesDone = 0
-pathCells = new Map()
+pathCells = 0
 movesDone = []
 // is move m2 going back the way m1 just brought us?
 // m1 might be a segment
 
 isBack = (cur, m1, m2) => {
-    if (m1.seg) {
-	if (segCells.has(moveBy(cur, m2))) {
-	    return true
-	}
+    if (justJumpedSeg && segCells.has(tag(moveBy(cur, m2)))) {
+	return true
     }
     return m1.di == -m2.di && m1.dj == -m2.dj
 }
 
 var mm = [] // set of moves to try from current location
-var inSeg = false
+var segBuilding = false
 var segFirstCell = null
-var segCount = 0
+var segLen = 0
 
-while(pathCells < NN) {
-    //    console.log("at " + JSON.stringify(cur))
+try{
+    while(pathCells < NN) {
     u = 0
     if (pathCells > maxPathCells) {
 	maxPathCells = pathCells
-	if (maxPathCells % 500 == 0 || maxPathCells >= 8500) {
-	    console.log("path cells up to ", maxPathCells, "\n\n\n\n")
+	if (maxPathCells % 500 == 0) {
 	    console.log(lines.map(l=>l.join('')).join('\n'))
+	    console.log("path cells up to: ", maxPathCells, "\n\n\n\n")
+	    console.log("segCells.size: ", segCells.size)
+	    console.log("numSegs: ", allSegs.size/2)
 	}
     }
     if (movesDone.length > maxMovesDone) {
 	maxMovesDone = movesDone.length
     }
-
-//    console.log("pathCells: ", pathCells.size)
+    
     if (backtrack) {
 	if (movesDone.length == 0) {
 	    throw new Error("reset entire path!!")
 	}
-//	console.log("removing ", cur)
-//	showLocal()
 	mm = movesDone.pop()
-//	console.log("backtracking; saved moves are: " + JSON.stringify(mm))
 	m = mm.shift()
 	if (m.c) {
 	    setCellAt(cur, cDot)
 	    ++dotsSet
-//	    showLocal()
 	}
-	cur = unMoveBy(cur, m)
+	cur = unMoveByFast(cur, m)
 	if (mm.length == 0) {
 	    continue // nothing else to try from here, keep backtracking
 	}
@@ -359,33 +341,79 @@ while(pathCells < NN) {
     if (mm.length == 0) {
 	mm = getMoves(cur)
     }
-    // console.log("last move was " + JSON.stringify(movesDone.slice(-1)[0][0]))
-    // skip any moves that are back in the same direction from which we came
-
     while (mm.length > 0 && movesDone.length > 0 && isBack(cur, mm[0], movesDone.slice(-1)[0][0])) {
-//	showLocal()
-//	console.log("Skipping first move of ", mm, " because of ", movesDone.slice(-1)[0][0])
 	mm.shift()
     }
-//    showLocal()
     if (mm.length == 0) {
-//	console.log("backtrack from ", JSON.stringify(cur), " val = ", cellAt(cur), " last move was ", JSON.stringify(movesDone.slice(-1)[0][0]))
 	backtrack = true
+	if (segBuilding) {
+	    segBuilding = false
+	    if (segLen > 1) {
+		newSeg = {
+		    seg: [segFirstCell, cur],
+		    n: segLen
+		}
+		allSegs.set(tag(segFirstCell), newSeg)
+		allSegs.set(tag(cur), newSeg)
+	    } else {
+		segCells.delete(tag(segFirstCell))
+	    }
+	    segLen = 0
+	    segFirstCell = null
+	}
 	continue
     }
     m = mm[0]
-    cur = moveBy(cur, m)
+    prev = cur
+    cur = moveByFast(cur, m)
     if (m.c) {
 	setCellAt(cur, m.c)
 	++segSet
+	if (segBuilding) {
+	    segBuilding = false
+	    if (segLen > 1) {
+		newSeg = {
+		    seg: [segFirstCell, prev],
+		    n: segLen
+		}
+		allSegs.set(tag(segFirstCell), newSeg)
+		allSegs.set(tag(prev), newSeg)
+	    } else {
+		segCells.delete(tag(segFirstCell))
+	    }
+	    segLen = 0
+	    segFirstCell = null
+	} else {
+	    if ((!segBuilding) && !segCells.has(tag(cur))) {
+		segFirstCell = cur
+		segBuilding = true
+	    }
+	}
+	if (segBuilding) {
+	    segCells.add(tag(cur))
+	    segLen++
+	}
     } else {
-//	console.log('(',cur.i,',',cur.j,') == ',cellAt(cur))
+	if (segBuilding) {
+	    segCells.add(tag(cur))
+	    segLen++
+	}
     }
     movesDone.push(mm)
     mm = []
-//    console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
-//    showLocal()
-//    console.log(pathCells.size)
+}
+}catch(e) {
+    console.log("Failing with error: ", e, "\n",
+		"backtrack: ", backtrack, "\n",
+		"cur: ", cur, "\n",
+		"segBuilding: ", segBuilding, "\n",
+		"segFirstCell: ", segFirstCell, "\n",
+		"segLen: ", segLen, "\n",
+		"movesDone: ", JSON.stringify(movesDone), "\n",
+		"allSegs: ", JSON.stringify(Array.from(allSegs.entries())), "\n",
+		"justJumpedSeg: ", justJumpedSeg, "\n"
+	       )
+    throw(e)
 }
 
 console.log("Got: ", pathCells, segSet, dotsSet)
