@@ -212,6 +212,7 @@ maybeJumpSeg = ({i, j}) => {
     var u = backtrack ? -1 : 1
     if (s) {
 	justJumpedSeg = true
+	console.log("pathCells += ", u * s.n)
 	pathCells += u * s.n
 	if (i == s.seg[0].i && j == s.seg[0].j) {
 	    console.log("Jumping", backtrack ? "back ":"", "from", i, ",", j, "to", s.seg[1].i, ",", s.seg[1].j)
@@ -221,6 +222,7 @@ maybeJumpSeg = ({i, j}) => {
 	    return s.seg[0]
 	}
     } else {
+	console.log("pathCells += ", u)
 	pathCells += u
     }
     justJumpedSeg = false
@@ -310,7 +312,7 @@ var segFirstCell = null
 var segLen = 0
 
 try{
-    while(pathCells < NN) {
+    while(pathCells < NN || movesDone.length < NN) {
 	u = 0
 	if (cur.i < 0 || cur.j < 0) {
 	    throw new Error("negative cur")
@@ -444,7 +446,8 @@ try{
     throw(e)
 }
 
-console.log("Got: ", pathCells, segSet, dotsSet)
+console.log("Got: ", pathCells, segSet, dotsSet, segCells.size, movesDone.length)
+console.log(JSON.stringify(movesDone))
 console.log(lines.map(l=>l.join('')).join('\n'))
 cost = {
     [cDot]: 0,
