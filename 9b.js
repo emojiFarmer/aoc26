@@ -208,15 +208,20 @@ justJumpedSeg = false
 // if at the end of a segment, move to its other end
 // and if so, set justJumpedSeg to true; otherwise, to false
 maybeJumpSeg = ({i, j}) => {
-    var seg = allSegs.get(tag({i, j}))
-    if (seg) {
+    var s = allSegs.get(tag({i, j}))
+    var u = backtrack ? -1 : 1
+    if (s) {
 	justJumpedSeg = true
-	pathCells += (backtrack ? -1 : 1) * seg.n
-	if (i == seg[0].i && j == seg[0].j) {
-	    return seg[1]
+	pathCells += u * s.n
+	if (i == s.seg[0].i && j == s.seg[0].j) {
+	    console.log("Jumping", backtrack ? "back ":"", "from", i, ",", j, "to", s.seg[1].i, ",", s.seg[1].j)
+	    return s.seg[1]
 	} else {
-	    return seg[0]
+	    console.log("Jumping", backtrack ? "back ":"", "from", i, ",", j, "to", s.seg[0].i, ",", s.seg[0].j)
+	    return s.seg[0]
 	}
+    } else {
+	pathCells += u
     }
     justJumpedSeg = false
     return {i, j}
@@ -224,9 +229,8 @@ maybeJumpSeg = ({i, j}) => {
 
 // move from a cell by a move
 // if we land at one end of a segment, jump to its other end
-moveByFast = ({i, j}, m, test) => {
+moveByFast = ({i, j}, m) => {
     var rv = {i: i + m.di, j: j + m.dj}
-    ++pathCells
     rv = maybeJumpSeg(rv)
     return rv
 }
@@ -235,7 +239,6 @@ moveByFast = ({i, j}, m, test) => {
 // including jumping a segment
 unMoveByFast = ({i, j}, m) => {
     var rv = {i: i - m.di, j: j - m.dj}
-    --pathCells
     rv = maybeJumpSeg(rv)
     return rv
 }
@@ -274,7 +277,7 @@ getMoves = ({i, j}) => {
     return(rv)
 }
 
-cur = {i: 0, j: 0}
+cur = {i: 0, j: 2}
 NN = N * M
 
 showLocal = () => {
@@ -308,101 +311,123 @@ var segLen = 0
 
 try{
     while(pathCells < NN) {
-    u = 0
-    if (pathCells > maxPathCells) {
-	maxPathCells = pathCells
-	if (maxPathCells % 500 == 0) {
-	    console.log(lines.map(l=>l.join('')).join('\n'))
-	    console.log("path cells up to: ", maxPathCells, "\n\n\n\n")
-	    console.log("segCells.size: ", segCells.size)
-	    console.log("numSegs: ", allSegs.size/2)
+	u = 0
+	if (cur.i < 0 || cur.j < 0) {
+	    throw new Error("negative cur")
 	}
-    }
-    if (movesDone.length > maxMovesDone) {
-	maxMovesDone = movesDone.length
-    }
-    
-    if (backtrack) {
-	if (movesDone.length == 0) {
-	    throw new Error("reset entire path!!")
+	if (pathCells > maxPathCells) {
+	    maxPathCells = pathCells
+	    if (maxPathCells % 50 == 0) {
+		console.log(lines.map(l=>l.join('')).join('\n'))
+		console.log("path cells up to: ", maxPathCells, "\n\n\n\n")
+		console.log("segCells.size: ", segCells.size)
+		console.log("numSegs: ", allSegs.size/2)
+	    }
 	}
-	mm = movesDone.pop()
-	m = mm.shift()
-	if (m.c) {
-	    setCellAt(cur, cDot)
-	    ++dotsSet
+	if (movesDone.length > maxMovesDone) {
+	    maxMovesDone = movesDone.length
 	}
-	cur = unMoveByFast(cur, m)
+	
+	if (backtrack) {
+	    if (movesDone.length == 0) {
+		throw new Error("reset entire path!!")
+	    }
+	    mm = movesDone.pop()
+	    m = mm.shift()
+	    if (m.c) {
+		setCellAt(cur, cDot)
+		++dotsSet
+	    }
+	    ncur = unMoveBy(cur, m)
+	    if (ncur.i < 0 || ncur.j < 0) {
+		console.log("cur: ", cur)
+		console.log("move: ", m)
+		console.log("movesDone.len: ", movesDone.length)
+		throw new Error("negative new positition in backtrack")
+	    }
+	    cur = unMoveByFast(cur, m)
+	    if (mm.length == 0) {
+		continue // nothing else to try from here, keep backtracking
+	    }
+	    backtrack = false
+	}
 	if (mm.length == 0) {
-	    continue // nothing else to try from here, keep backtracking
+	    mm = getMoves(cur)
 	}
-	backtrack = false
-    }
-    if (mm.length == 0) {
-	mm = getMoves(cur)
-    }
-    while (mm.length > 0 && movesDone.length > 0 && isBack(cur, mm[0], movesDone.slice(-1)[0][0])) {
-	mm.shift()
-    }
-    if (mm.length == 0) {
-	backtrack = true
-	if (segBuilding) {
-	    segBuilding = false
-	    if (segLen > 1) {
-		newSeg = {
-		    seg: [segFirstCell, cur],
-		    n: segLen
-		}
-		allSegs.set(tag(segFirstCell), newSeg)
-		allSegs.set(tag(cur), newSeg)
-	    } else {
-		segCells.delete(tag(segFirstCell))
+	while (mm.length > 0 && movesDone.length > 0 && isBack(cur, mm[0], movesDone.slice(-1)[0][0])) {
+	    if (mm.length == 1) {
+//		console.log("about to stop backtracking at ", cur, " because move ", mm[0], " is back and lastMove is ", movesDone.slice(-1)[0][0])
+//		showLocal()
 	    }
-	    segLen = 0
-	    segFirstCell = null
+	    mm.shift()
 	}
-	continue
-    }
-    m = mm[0]
-    prev = cur
-    cur = moveByFast(cur, m)
-    if (m.c) {
-	setCellAt(cur, m.c)
-	++segSet
-	if (segBuilding) {
-	    segBuilding = false
-	    if (segLen > 1) {
-		newSeg = {
-		    seg: [segFirstCell, prev],
-		    n: segLen
+	if (mm.length == 0) {
+	    backtrack = true
+	    if (segBuilding) {
+		console.log("stopped building seg at ", cur, " with ", cellAt(cur), " len ", segLen, " started at ", segFirstCell)
+		segBuilding = false
+		if (segLen > 1) {
+		    newSeg = {
+			seg: [segFirstCell, cur],
+			n: segLen
+		    }
+		    allSegs.set(tag(segFirstCell), newSeg)
+		    allSegs.set(tag(cur), newSeg)
+		} else {
+		    segCells.delete(tag(segFirstCell))
 		}
-		allSegs.set(tag(segFirstCell), newSeg)
-		allSegs.set(tag(prev), newSeg)
-	    } else {
-		segCells.delete(tag(segFirstCell))
+		segLen = 0
+		segFirstCell = null
 	    }
-	    segLen = 0
-	    segFirstCell = null
+	    continue
+	}
+	m = mm[0]
+	prev = cur
+	ncur = moveBy(cur, m)
+	if (ncur.i < 0 || ncur.j < 0) {
+	    throw new Error("negative cur tried")
+	}
+	cur = moveByFast(cur, m)
+	if (m.c) {
+	    setCellAt(cur, m.c)
+	    ++segSet
+	    if (segBuilding) {
+		console.log("stopped(2) building seg at ", prev, " with ", cellAt(prev), " len ", segLen, " started at ", segFirstCell)
+		segBuilding = false
+		if (segLen > 1) {
+		    newSeg = {
+			seg: [segFirstCell, prev],
+			n: segLen
+		    }
+		    allSegs.set(tag(segFirstCell), newSeg)
+		    allSegs.set(tag(prev), newSeg)
+		} else {
+		    segCells.delete(tag(segFirstCell))
+		}
+		segLen = 0
+		segFirstCell = null
+	    }
+	    if (segBuilding) {
+		segCells.add(tag(cur))
+		segLen++
+	    }
 	} else {
-	    if ((!segBuilding) && !segCells.has(tag(cur))) {
-		segFirstCell = cur
-		segBuilding = true
+	    if (segBuilding) {
+		segCells.add(tag(cur))
+		segLen++
+	    } else {
+		if (!segCells.has(tag(cur))) {
+		    segFirstCell = cur
+		    segBuilding = true
+		    segLen = 1
+		    console.log("started building seg at ", cur, " with ", cellAt(cur))
+		}
 	    }
 	}
-	if (segBuilding) {
-	    segCells.add(tag(cur))
-	    segLen++
-	}
-    } else {
-	if (segBuilding) {
-	    segCells.add(tag(cur))
-	    segLen++
-	}
+	movesDone.push(mm)
+	mm = []
     }
-    movesDone.push(mm)
-    mm = []
-}
-}catch(e) {
+} catch(e) {
     console.log("Failing with error: ", e, "\n",
 		"backtrack: ", backtrack, "\n",
 		"cur: ", cur, "\n",
@@ -411,7 +436,10 @@ try{
 		"segLen: ", segLen, "\n",
 		"movesDone: ", JSON.stringify(movesDone), "\n",
 		"allSegs: ", JSON.stringify(Array.from(allSegs.entries())), "\n",
-		"justJumpedSeg: ", justJumpedSeg, "\n"
+		"justJumpedSeg: ", justJumpedSeg, "\n",
+		"pathCells: ", pathCells, "\n",
+		"maxPathCells:", maxPathCells,
+		"segCells: ", JSON.stringify(Array.from(segCells)), "\n"
 	       )
     throw(e)
 }
