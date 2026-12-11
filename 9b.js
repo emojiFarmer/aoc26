@@ -74,9 +74,6 @@ deduced = [
 ]
 
 ok = ({i, j}) => (i >= 0 && j >= 0 && i < N && j < M)
-// move
-moveBy    = ({i, j}, m) => ({i: i + m.di, j: j + m.dj})
-unMoveBy  = ({i, j}, m) => ({i: i - m.di, j: j - m.dj})
 cellAt    = ({i, j})    => lines[i][j]
 setCellAt = ({i, j}, v) => {lines[i][j] = v}
 
@@ -121,7 +118,7 @@ console.log(lines.map(l=>l.join('')).slice(0).join('\n'))
 
 // start following a path from the first trace.  Whenever there is
 // a choice, record it to allow for backtracking. Only make a choice
-// that doesn't revisit a node already in the path, unless the path
+// that doesn't revisit a cell already in the path, unless the path
 // is at size N*M-1, in which case we are done.
 
 // a map for each possible path symbol in the current location and each
@@ -154,17 +151,75 @@ allowedMoves = {
     '┘': [
 	{ dj: -1, di:  0, s: "─┌└"}, // ←
 	{ dj:  0, di: -1, s: "│┌┐"}  // ↑
+    ],
+    '·' : [
+	{ dj: -1, di:  0, s: "─┌└"}, // ←
+	{ dj:  1, di:  0, s: "─┐┘"}, // →
+	{ dj:  0, di:  1, s: "│└┘"}  // ↓
+	{ dj:  0, di: -1, s: "│┌┐"},  // ↑
     ]
 }
 
-// a saved move
+// new algorithm:
+// - start at a cell with a cDot
+// - when entering an already populated cell:
+//   - if it's an end of a known segment, jump to the other end and record the move as a saved segment,
+//     adding its size to the pathCells count
+//   - otherwise, proceed as usual along the segment, saving the starting point, and when a cDot is
+//     reached, save the segment in a map indexed by each end cell's tag
+//   - if backtracking through a saved segment, jump immediately to its other end, popping the saved segment
+//   - remember the last segment traversed for 1 turn, and don't
+
+// segment table is a Map
+segs = new Map()
+
+// each map key is a cell tag
+// each map value is a saved cell of the segment type; ie:
+// {
+//   seg: [{i,j}, {i, j}] // first and last cell of the segment
+//   n: number of cells in the segment
+// }
+//
+// movesDone is an array of arrays.  The outer array is one element per move.
+// the inner array is the set of possible moves from the source cell.  The first
+// element is the move actually taken.
 // {
 //   di, dj: amount moved by
 //   c: if present, it's the segment char that was placed into the empty target cell
 // }
 
-// get a tag for the cell at x
+// get a tag for a cell
 tag = ({i, j}) => (i + "," + j)
+
+
+// if at the end of a segment, move to its other end
+maybeJumpSeg = ({i, j}) => {
+    var seg = segs.get(tag({i, j}))
+    if (seg) {
+	if (i == seg[0].i && j == seg[0].j) {
+	    return seg[1]
+	} else {
+	    return seg[0]
+	}
+    }
+    return {i, j}
+)
+
+// move from a cell by a move
+// if we land at one end of a segment, jump to its other end
+moveBy = ({i, j}, m) => {
+    var rv = {i: i + m.di, j: j + m.dj}
+    rv = maybeJumpSeg{rv}
+    return rv
+}
+
+// undo the move that led to a cell
+// if we land at one end of a segment, jump to its other end
+unMoveBy = ({i, j}, m) => {
+    var rv = {i: i - m.di, j: j - m.dj}
+    rv = maybeJumpSeg{rv}
+    return rv
+}
 
 // track the moves we have made
 savedMoves = []
@@ -172,9 +227,33 @@ savedMoves = []
 // create a saved move from m and a character
 makeSavedMove = (m, c) => ({ di: m.di, dj: m.dj, c:c})
 
+var pathCells
 // move
-moveBy   = ({i, j}, m) => ({i: i + m.di, j: j + m.dj})
-unMoveBy = ({i, j}, m) => ({i: i - m.di, j: j - m.dj})
+moveBy   = ({i, j}, m) => {
+    if (m.di) { // normal move
+	++pathCells
+	return {i: i + m.di, j: j + m.dj}
+    }
+    // segment move
+    pathCells += m.size
+    if (i == m.ends[0].i && j == m.ends[0].j) {
+	return {i: m.ends[1].i, j: m.ends[1].j}
+    }
+    return  {i: m.ends[0].i, j: m.ends[0].j}
+}
+
+unMoveBy = ({i, j}, m) => {
+    if (m.di) { // normal move
+	--pathCells
+	return {i: i - m.di, j: j - m.dj}
+    }
+    // segment move (identical code to above)
+    pathCells -= m.size
+    if (i == m.ends[0].i && j == m.ends[0].j) {
+	return {i: m.ends[1].i, j: m.ends[1].j}
+    }
+    return  {i: m.ends[0].i, j: m.ends[0].j}
+}
 
 // get move possible from location
 getMoves = ({i, j}) => {
@@ -204,22 +283,9 @@ getMoves = ({i, j}) => {
     return(rv)
 }
 
-pathSyms = '─│┌┐└┘'
 
-// find first path symbol
-first = () => {
-    for (var i = 0; i < N; ++i) {
-	for (var j = 0; j < M; ++j) {
-	    if (pathSyms.indexOf(lines[i][j]) >= 0) return {i, j, c:lines[i][j]}
-	}
-    }
-}
-
-// cur = first()
-cur = {i: 0, j: 3}
+cur = {i: 0, j: 1}
 NN = N * M
-
-isBack = (m1, m2) => (m1.di == -m2.di && m1.dj == -m2.dj)
 
 showLocal = () => {
     var ilo = Math.max(0, cur.i-17)
@@ -228,38 +294,53 @@ showLocal = () => {
     var jhi = Math.min(M-1, jlo+80)
     console.log(lines.slice(ilo, ihi).map(l=>l.slice(jlo,jhi).join('')).join('\n'))
 }
-	       
-    
+
+
 backtrack = false
 
 segSet = 0
 dotsSet = 0
-maxPathNodes = 0
+maxPathCells = 0
 maxMovesDone = 0
-pathNodes = 0
+pathCells = new Map()
 movesDone = []
+// is move m2 going back the way m1 just brought us?
+// m1 might be a segment
+
+isBack = (cur, m1, m2) => {
+    if (m1.seg) {
+	if (segCells.has(moveBy(cur, m2))) {
+	    return true
+	}
+    }
+    return m1.di == -m2.di && m1.dj == -m2.dj
+}
+
 var mm = [] // set of moves to try from current location
-while(pathNodes < NN) {
+var inSeg = false
+var segFirstCell = null
+var segCount = 0
+
+while(pathCells < NN) {
     //    console.log("at " + JSON.stringify(cur))
     u = 0
-    if (pathNodes > maxPathNodes) {
-	maxPathNodes = pathNodes
-	if (maxPathNodes % 500 == 0 || maxPathNodes >= 8500) {
-	    console.log("path nodes up to ", maxPathNodes, "\n\n\n\n")
+    if (pathCells > maxPathCells) {
+	maxPathCells = pathCells
+	if (maxPathCells % 500 == 0 || maxPathCells >= 8500) {
+	    console.log("path cells up to ", maxPathCells, "\n\n\n\n")
 	    console.log(lines.map(l=>l.join('')).join('\n'))
 	}
     }
     if (movesDone.length > maxMovesDone) {
 	maxMovesDone = movesDone.length
     }
-    
-//    console.log("pathNodes: ", pathNodes.size)
+
+//    console.log("pathCells: ", pathCells.size)
     if (backtrack) {
 	if (movesDone.length == 0) {
 	    throw new Error("reset entire path!!")
 	}
 //	console.log("removing ", cur)
-	pathNodes--
 //	showLocal()
 	mm = movesDone.pop()
 //	console.log("backtracking; saved moves are: " + JSON.stringify(mm))
@@ -280,7 +361,8 @@ while(pathNodes < NN) {
     }
     // console.log("last move was " + JSON.stringify(movesDone.slice(-1)[0][0]))
     // skip any moves that are back in the same direction from which we came
-    while (mm.length > 0 && movesDone.length > 0 && isBack(mm[0], movesDone.slice(-1)[0][0])) {
+
+    while (mm.length > 0 && movesDone.length > 0 && isBack(cur, mm[0], movesDone.slice(-1)[0][0])) {
 //	showLocal()
 //	console.log("Skipping first move of ", mm, " because of ", movesDone.slice(-1)[0][0])
 	mm.shift()
@@ -302,12 +384,11 @@ while(pathNodes < NN) {
     movesDone.push(mm)
     mm = []
 //    console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
-    pathNodes++
 //    showLocal()
-//    console.log(pathNodes.size)
+//    console.log(pathCells.size)
 }
 
-console.log("Got: ", pathNodes, segSet, dotsSet)
+console.log("Got: ", pathCells, segSet, dotsSet)
 console.log(lines.map(l=>l.join('')).join('\n'))
 cost = {
     [cDot]: 0,
