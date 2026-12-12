@@ -47,6 +47,117 @@ parsed.map( p => {
 
 parsed = parsed.reverse()
 
+// quick and dirty integer interval arithmetic
+class iv {
+    constructor(a, b) {
+	if (a === undefined) {
+	    this.empty = true
+	}
+	b = b??a
+	this.a = Math.min(a, b)
+	this.b = Math.max(a, b)
+    }
+    static is(n) {
+	return n.constructor.name === 'iv'
+    }
+    laps(x) {
+	return ! (this.a > x.b + 1 || x.a > this.b + 1)
+    }
+    before(x) {
+	return (! this.laps(x)) && this.b < x.a
+    }
+    after(x) {
+	return (! this.laps(x)) && this.a > x.b
+    }    
+    intersect(x) {
+	if (! this.laps(x)) {
+	    return new iv()
+	}
+	return new iv(Math.max(this.a, x.a), Math.min(this.b, x.b))
+    }
+    sub(x) {
+	if (! this.laps(x)) {
+	    return [this]
+	}
+	if (x.a <= this.a && x.b >= this.b) {
+	    return [new iv()]
+	}
+	if (this.a < x.a && this.b > x.b) {
+	    return [new iv(this.a, x.a-1), new iv(x.b+1, this.b)]
+	}
+	if (x.a <= this.a) {
+	    return [new iv(x.b+1, this.b)]
+	} else {
+	    return [new iv(this.a, x.a-1)]
+	}
+    }
+}
+
+
+class ivset {
+    constructor(...n) {
+	if (n.length == 0) {
+	    this.ivs = []
+	} else if (iv.is(n[0])) {
+	    this.ivs = [n[0]]
+	} else {
+	    this.ivs = [new iv(...n)]
+	}
+    }
+    static is(s) {
+	return s.constructor.name === 'ivset'
+    }
+    add(...s) {
+	if (! ivset.is(...s)) {
+	    s = new ivset(...s)
+	}
+	this.ivs.splice(this.ivs.length, 0, ...(s.ivs))
+	this.norm()
+    }
+    norm() {
+	this.ivs.sort((x, y) => (x.a-y.a))
+	var i = 0
+	while (i < this.ivs.length - 1) {
+	    if (this.ivs[i].b >= this.ivs[i+1].a-1) {
+		this.ivs.splice(i, 2, new iv(this.ivs[i].a, this.ivs[i+1].b))
+	    } else {
+		i++
+	    }
+	}
+    }
+    intersect(s) {
+	var rv = new ivset()
+	var i = 0
+	var j = 0
+	while (i < this.ivs.length && j < s.ivs.length) {
+	    if (this.ivs[i].before(s.ivs[j])) {
+		i++
+		continue
+	    }
+	    if (s.ivs[j].before(this.ivs[i])) {
+		j++
+		continue
+	    }
+	    rv.add(this.ivs[i].intersect(s.ivs[j]))
+	    if (this.ivs[i].b <= s.ivs[j].b) {
+		i++
+	    } else {
+		j++
+	    }
+	}
+	return rv
+    }
+    sub(s) {
+    }
+}
+
+x = new ivset(10, 20)
+x.add(30, 40)
+x.add(50,60)
+y = new ivset(15,35)
+x.intersect(y)
+
+
 ans = new Set().add(2026)
 i = 0
 for (p of parsed) {
