@@ -22,30 +22,6 @@ acc = 2026
 nannul = (x) => isNaN(x) ? null : x
 rx = new RegExp('^acc = (((?:acc \\+ )(?<add>-?[0-9]+))|((?<subFrom>\\-?[0-9]+) - acc))((?: if acc )(?<comp>[<>])( (?<targ>-?[0-9]+)))?$')
 parsed = lines.map( l => rx.exec(l).groups)
-parsed.map( p => {
-    p.add = nannul(Number(p.add))
-    p.subFrom = nannul(Number(p.subFrom))
-    p.targ = nannul(Number(p.targ))
-    p.rev = (x) => {
-	if (p.add !== null) {
-	    return x - p.add
-	} else {
-	    return p.subFrom - x
-	}
-    }
-    p.sat = (x) => {
-	if (!p.comp) {
-	    return true
-	}
-	if (p.comp == '<') {
-	    return x < p.targ
-	} else {
-	    return x > p.targ
-	}
-    }
-})
-
-parsed = parsed.reverse()
 
 // quick and dirty integer interval arithmetic
 class iv {
@@ -61,7 +37,7 @@ class iv {
 	return n.constructor.name === 'iv'
     }
     laps(x) {
-	return ! (this.a > x.b + 1 || x.a > this.b + 1)
+	return ! (this.a > x.b || x.a > this.b)
     }
     before(x) {
 	return (! this.laps(x)) && this.b < x.a
@@ -107,12 +83,11 @@ class ivset {
     static is(s) {
 	return s.constructor.name === 'ivset'
     }
-    add(...s) {
-	if (! ivset.is(...s)) {
-	    s = new ivset(...s)
-	}
-	this.ivs.splice(this.ivs.length, 0, ...(s.ivs))
-	this.norm()
+    add(s) {
+	var rv = new ivset()
+	rv.ivs = [...this.ivs, ...s.ivs]
+	rv.norm()
+	return(rv)
     }
     norm() {
 	this.ivs.sort((x, y) => (x.a-y.a))
@@ -138,7 +113,7 @@ class ivset {
 		j++
 		continue
 	    }
-	    rv.add(this.ivs[i].intersect(s.ivs[j]))
+	    rv.ivs.push(this.ivs[i].intersect(s.ivs[j]))
 	    if (this.ivs[i].b <= s.ivs[j].b) {
 		i++
 	    } else {
@@ -155,48 +130,94 @@ class ivset {
 	var x = -Infinity
 	for (var i = 0; i < this.ivs.length; i++) {
 	    if (x < this.ivs[i].a) {
-		rv.add(x, this.ivs[i].a - 1)
+		rv.ivs.push(new iv(x, this.ivs[i].a - 1))
 	    }
 	    x = this.ivs[i].b + 1
 	}
 	var e = this.ivs.slice(-1)[0].b
 	if (e < Infinity) {
-	    rv.add(e+1, Infinity)
+	    rv.ivs.push(new iv(e+1, Infinity))
 	}
+	rv.norm()
 	return(rv)
     }
     sub(s) {
 	return this.intersect(s.invert())
     }
+    // apply a function to all endpoints of intervals, then clean up
+    apply(f) {
+	var rv = new ivset()
+	rv.ivs = this.ivs.map(i => new iv(f(i.a), f(i.b)))
+	rv.norm()
+	return rv
+    }
+    // size
+    size() {
+	var n = 0
+	for (var i of this.ivs) {
+	    if (i.a == -Infinity) {
+		return Infinity
+	    } else if (i.b == Infinity) {
+		return Infinity
+	    }
+	    n += i.b - i.a + 1
+	}
+	return n
+    }
 }
 
-x = new ivset(10, 20)
-x.add(30, 40)
-x.add(50,60)
-y = new ivset(15,35)
-x.intersect(y)
+parsed.map( p => {
+    p.add = nannul(Number(p.add))
+    p.subFrom = nannul(Number(p.subFrom))
+    p.targ = nannul(Number(p.targ))
+    p.fwd = (x) => {
+	if ((p.comp === '>' && x <= p.targ) || (p.comp === '<' && x >= p.targ)) {
+	    return x
+	}
+	if (p.add !== null) {
+	    return x + p.add
+	} else {
+	    return p.subFrom - x
+	}
+    }
+    p.rev = (x) => {
+	if (p.add !== null) {
+	    return x - p.add
+	} else {
+	    return p.subFrom - x
+	}
+    }
+    if (! p.comp) {
+	p.domain = new ivset(new iv(-Infinity, Infinity))
+    } else if (p.comp == '<') {
+	p.domain = new ivset(new iv(-Infinity, p.targ - 1))
+    } else {
+	p.domain = new ivset(new iv(p.targ + 1, Infinity))
+    }
+})
 
+fwd = (s, p) => s.apply(p.fwd)
+rev = (s, p) => s.sub(p.domain).add(s.apply(p.rev).intersect(p.domain))
+    
 
-ans = new Set().add(2026)
+parsed = parsed.reverse()
+
+// now work backward through program, but with intervals
+
+ans = new ivset(2026)
 i = 0
 for (p of parsed) {
-    newAns = new Set()
-    ans.forEach(x => {
-	if (!p.comp) {
-	    newAns.add(p.rev(x))
-	    return
-	}
-	if (!p.sat(x)) {
-	    newAns.add(x) // passed through because didn't satisfy the clause
-	}
-	x = p.rev(x)
-	if (p.sat(x)) {
-	    newAns.add(x)
-	}
-    })
+//  console.log(++i)
+//  console.log("ans: ", ans)
+//  console.log(p)
+    var newAns = rev(ans, p)
+//  var checkAns = fwd(newAns, p)
+//  console.log("chk: ", ans)
+//  console.log("new: ", newAns)
     ans = newAns
-    i++
 }
-console.log(i, parsed.length)
-console.log(newAns.size)
-console.log(ans.size)
+//var checkAns = fwd(newAns, p)
+//console.log("chk: ", ans)
+//console.log(i, parsed.length)
+console.log(ans.size())
+
