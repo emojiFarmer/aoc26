@@ -147,7 +147,26 @@ class ivset {
 	}
 	return rv
     }
+    invert() {
+	if (this.ivs.length == 0) {
+	    return new ivset(-Infinity, Infinity)
+	}
+	var rv = new ivset()
+	var x = -Infinity
+	for (var i = 0; i < this.ivs.length; i++) {
+	    if (x < this.ivs[i].a) {
+		rv.add(x, this.ivs[i].a - 1)
+	    }
+	    x = this.ivs[i].b + 1
+	}
+	var e = this.ivs.slice(-1)[0].b
+	if (e < Infinity) {
+	    rv.add(e+1, Infinity)
+	}
+	return(rv)
+    }
     sub(s) {
+	return this.intersect(s.invert())
     }
 }
 
