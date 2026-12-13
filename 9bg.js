@@ -2,28 +2,28 @@ fs = require("fs")
 lines = fs.readFileSync("d9.txt").toString().trim().split('\n')
 
 // example 1
-lines = `
-...#..
-......
-F...F.
-L..7..
-......
-...#..
-`.trim().split('\n')
+// lines = `
+// ...#..
+// ......
+// F...F.
+// L..7..
+// ......
+// ...#..
+// `.trim().split('\n')
 
 // // example 2
-// lines = `
-// ..........
-// .|.F..|...
-// ..|....-..
-// ...L.F-..J
-// L...#...-.
-// .....-...|
-// ..7#L..|..
-// |.........
-// ..||..-.-.
-// ..........
-// `.trim().split('\n')
+lines = `
+..........
+.|.F..|...
+..|....-..
+...L.F-..J
+L...#...-.
+.....-...|
+..7#L..|..
+|.........
+..||..-.-.
+..........
+`.trim().split('\n')
 
 // example 3
 // lines = `
@@ -163,19 +163,22 @@ class Graph {
     cellFor(ij, ch) {
 	if (ij[0] < 0 || ij[0] >= this.N || ij[1] < 0 || ij[1] >= this.M)
 	    return null
-	    
+	
 	var t = Cell.tagFor(ij)
 	var c = this.Cells.get(t)
 	if (c) return c
 	if ((! Array.isArray(ij)) || typeof(ij[0]) !== 'number' || typeof(ij[1]) !== 'number' || isNaN(ij[0]) || isNaN(ij[1])) {
 	    throw new Error("bad cell")
 	}
-	    
+	
 	c = new Cell(ij, ch)
+	if (this.anchor === undefined) {
+	    this.anchor = c
+	}
 	this.Cells.set(t, c)
 	return c
     }
-	
+    
     constructor() {
 	this.Cells = new Map()
 	this.Adj = new Map()
@@ -197,7 +200,7 @@ class Graph {
 	this.addAdjOneWay(c1, c2)
 	this.addAdjOneWay(c2, c1)
     }
-	
+    
     populate(lines) {
 	this.N = lines.length
 	this.M = lines[0].length
@@ -225,7 +228,9 @@ class Graph {
     dump() {
 	console.log("# Cells: ", this.Cells.size)
 	this.Cells.forEach(v => console.log("  " + JSON.stringify(v)))
-	console.log("# Adj: ", this.Adj.size / 2)
+	var n = 0
+	this.Adj.forEach((v) => n += v.size)
+	console.log("# Adj: ", n / 2)
 	var s = ""
 	this.Adj.forEach( (v, k) => {
 	    s += "  " + k + " =>"
@@ -315,7 +320,7 @@ class Graph {
 	    }
 	})
 	this.Cells.forEach((v) => {
-	    if (v.c == '#' || this.cellPath.has(v.tag())) {
+	    if (v.c != cDot) {
 		return
 	    }
 	    var c = DG.cellFor(v.ij, cDot)
@@ -323,12 +328,44 @@ class Graph {
 		return
 	    for (var m of 'udlr') {
 		var nc = this.cellNeighbour(c, Graph.moveDeltas[m])
-		if (nc) {
+		if (nc && nc.c == cDot) {
 		    DG.addAdj(c, nc)
 		}
 	    }
 	})
 	return DG
+    }
+    // find the longest path by depth-first search
+    longestPath() {
+	var seen = new Set()
+	var path = []
+	var rv
+	var max = 0
+	var dfs = (c) => {
+	    path.push(c)
+	    if (path.length > max) {
+		max = path.length
+//		console.log("max path length: ", max)
+	    }
+	    seen.add(c)
+	    if (path.length == this.Cells.size) {
+		rv = structuredClone(path)
+		return true
+	    }
+	    var adj = this.Adj.get(c.tag())
+	    for (var a of adj) {
+		var nc = this.Cells.get(a)
+		if (!seen.has(nc)) {
+		    if (dfs(nc)) {
+			return
+		    }
+		}
+	    }
+	    path.pop()
+	    seen.delete(c)
+	}
+	dfs(this.anchor)
+	return rv
     }
 }
 
@@ -340,5 +377,24 @@ G.dump()
 DG = G.shrinkPaths()
 console.log("After shrinking paths")
 DG.dump()
-
-
+p = DG.longestPath()
+//console.log(p)
+prev = null
+prevPath = null
+for (c of p) {
+    t = Cell.tagFor(c.ij)
+    pp = G.cellPath.get(t)
+    if (!pp) {
+	console.log(t)
+	prevPath = null
+	continue
+    }
+    if (pp == prevPath) {
+	continue
+	prevPath = null
+    }
+    for (cc of pp) {
+	console.log(cc.tag())
+    }
+    prevPath = pp
+}
