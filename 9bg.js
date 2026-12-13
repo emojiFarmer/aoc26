@@ -2,14 +2,14 @@ fs = require("fs")
 lines = fs.readFileSync("d9.txt").toString().trim().split('\n')
 
 // example 1
-// lines = `
-// ...#..
-// ......
-// F...F.
-// L..7..
-// ......
-// ...#..
-// `.trim().split('\n')
+lines = `
+...#..
+......
+F...F.
+L..7..
+......
+...#..
+`.trim().split('\n')
 
 // // example 2
 // lines = `
@@ -161,9 +161,16 @@ class Graph {
 
     // return existing or new Cell for tag coordinates and char
     cellFor(ij, ch) {
+	if (ij[0] < 0 || ij[0] >= this.N || ij[1] < 0 || ij[1] >= this.M)
+	    return null
+	    
 	var t = Cell.tagFor(ij)
 	var c = this.Cells.get(t)
 	if (c) return c
+	if ((! Array.isArray(ij)) || typeof(ij[0]) !== 'number' || typeof(ij[1]) !== 'number' || isNaN(ij[0]) || isNaN(ij[1])) {
+	    throw new Error("bad cell")
+	}
+	    
 	c = new Cell(ij, ch)
 	this.Cells.set(t, c)
 	return c
@@ -184,11 +191,16 @@ class Graph {
     }
 
     addAdj(c1, c2) {
+	if (c1 == c2) {
+	    return
+	}
 	this.addAdjOneWay(c1, c2)
 	this.addAdjOneWay(c2, c1)
     }
 	
     populate(lines) {
+	this.N = lines.length
+	this.M = lines[0].length
 	for (var i = 0; i < lines.length; ++i) {
 	    for (var j=0; j < lines[i].length; ++j) {
 		var ch = lines[i][j]
@@ -222,12 +234,14 @@ class Graph {
 	})
 	console.log(s)
 	var seenPath = new Set()
-	this.cellPath.forEach((v) => {
-	    if (! seenPath.has(v)) {
-		console.log("Path of length", v.length, "from", v[0], "to", v.slice(-1)[0])
-		seenPath.add(v)
-	    }
-	})
+	if (this.cellPath) {
+	    this.cellPath.forEach((v) => {
+		if (! seenPath.has(v)) {
+		    console.log("Path of length", v.length, "from", v[0], "to", v.slice(-1)[0])
+		    seenPath.add(v)
+		}
+	    })
+	}
     }
 
     // find all existing paths in the graph, so that we can shrink
@@ -287,11 +301,44 @@ class Graph {
 	    numPath++
 	})
     }
+
+    // create a new Graph by shrinking paths
+    // - each path shrinks down to its end cells, which if different, are given an adjacency
+    // - each non-path cell is preserved, and adjacencies are created to all non-path neighbours
+    shrinkPaths() {
+	var DG = new Graph()
+	this.cellPath.forEach((v) => {
+	    var c = DG.cellFor(v[0].ij, cDot)
+	    var c2 = DG.cellFor(v.slice(-1)[0].ij, cDot)
+	    if (c != c2) {
+		DG.addAdj(c, c2)
+	    }
+	})
+	this.Cells.forEach((v) => {
+	    if (v.c == '#' || this.cellPath.has(v.tag())) {
+		return
+	    }
+	    var c = DG.cellFor(v.ij, cDot)
+	    if (!c)
+		return
+	    for (var m of 'udlr') {
+		var nc = this.cellNeighbour(c, Graph.moveDeltas[m])
+		if (nc) {
+		    DG.addAdj(c, nc)
+		}
+	    }
+	})
+	return DG
+    }
 }
 
 G = new Graph()
 G.populate(lines)
 G.findPaths()
+console.log("After deduction")
 G.dump()
+DG = G.shrinkPaths()
+console.log("After shrinking paths")
+DG.dump()
 
 
