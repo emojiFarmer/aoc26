@@ -12,18 +12,18 @@ lines = fs.readFileSync("d9.txt").toString().trim().split('\n')
 // `.trim().split('\n')
 
 // // example 2
-lines = `
-..........
-.|.F..|...
-..|....-..
-...L.F-..J
-L...#...-.
-.....-...|
-..7#L..|..
-|.........
-..||..-.-.
-..........
-`.trim().split('\n')
+// lines = `
+// ..........
+// .|.F..|...
+// ..|....-..
+// ...L.F-..J
+// L...#...-.
+// .....-...|
+// ..7#L..|..
+// |.........
+// ..||..-.-.
+// ..........
+// `.trim().split('\n')
 
 // example 3
 // lines = `
@@ -162,18 +162,14 @@ class Graph {
     // return existing or new Cell for tag coordinates and char
     cellFor(ij, ch) {
 	var t = Cell.tagFor(ij)
-	console.log("t is ", t)
 	var c = this.Cells.get(t)
-	console.log("c is ", c)
 	if (c) return c
 	c = new Cell(ij, ch)
 	this.Cells.set(t, c)
-	console.log("set cell ", t, c, this.Cells.get(t))
 	return c
     }
 	
     constructor() {
-	console.log("in Graph constructor")
 	this.Cells = new Map()
 	this.Adj = new Map()
     }
@@ -196,20 +192,24 @@ class Graph {
 	for (var i = 0; i < lines.length; ++i) {
 	    for (var j=0; j < lines[i].length; ++j) {
 		var ch = lines[i][j]
+		if (ch == '#')
+		    continue
 		var c = this.cellFor([i,j], ch)
-		var adjs = []
 		for (var m of Graph.charMoves[ch] || []) {
 		    var md = Graph.moveDeltas[m]
 		    var ni = i + md[0]
 		    var nj = j + md[1]
 		    var c2 = this.cellFor([ni, nj], lines[ni][nj])
-		    adjs.push(c2.tag())
+		    this.addAdj(c, c2)
 		}
-		this.addAdj(c, c2)
 	    }
 	}
     }
 
+    cellNeighbour(c, delta) {
+	return this.cellFor([c.ij[0] + delta[0], c.ij[1] + delta[1]])
+    }
+    
     dump() {
 	console.log("# Cells: ", this.Cells.size)
 	this.Cells.forEach(v => console.log("  " + JSON.stringify(v)))
@@ -221,176 +221,77 @@ class Graph {
 	    s += "\n"
 	})
 	console.log(s)
+	var seenPath = new Set()
+	this.cellPath.forEach((v) => {
+	    if (! seenPath.has(v)) {
+		console.log("Path of length", v.length, "from", v[0], "to", v.slice(-1)[0])
+		seenPath.add(v)
+	    }
+	})
+    }
+
+    // find all existing paths in the graph, so that we can shrink
+    // them to a single cell
+    
+    // build a map from cell tag to path ID.
+    findPaths() {
+	this.cellPath = new Map()
+	var numPath = 0
+	this.Cells.forEach( (c, t) => {
+	    if (c.c == cDot || this.cellPath.has(t))
+		return
+	    var startC = c
+	    var lastC
+	    var curC = startC
+	    var path = [startC]
+	    var dirs = 0
+	    while (dirs < 2) {
+		while (true) {
+		    var moves = Graph.charMoves[curC.c]
+		    if (!moves) {
+			break
+		    }
+		    var deltas = moves.split('').map(m => Graph.moveDeltas[m])
+		    var nC
+		    for (var d of deltas) {
+			nC = this.cellNeighbour(curC, d)
+			if (nC != lastC) {
+			    break
+			}
+		    }
+		    if (nC) {
+			path.push(nC)
+			lastC = curC
+			curC = nC
+		    } else {
+			break
+		    }
+		}
+		if (dirs > 0) {
+		    break
+		}
+		// trace other direction
+		path = path.reverse()
+		curC = path.slice(-1)[0]
+		if (path.length > 0) {
+		    lastC = path.slice(-2)[0]
+		} else {
+		    lastC = null
+		}
+		++dirs
+	    }
+	    console.log("Got path: ", JSON.stringify(path))
+	    for (c of path) {
+		this.cellPath.set(c.tag(), path)
+	    }
+	    numPath++
+	})
     }
 }
 
 G = new Graph()
 G.populate(lines)
+G.findPaths()
 G.dump()
 
-asdf.asdf.asdf
 
-
-// create a saved move from m and a character
-makeSavedMove = (m, c) => ({ di: m.di, dj: m.dj, c:c})
-
-// move
-moveBy   = ({i, j}, m) => ({i: i + m.di, j: j + m.dj})
-unMoveBy = ({i, j}, m) => ({i: i - m.di, j: j - m.dj})
-
-// get move possible from location
-getMoves = ({i, j}) => {
-    var rv = []
-    var mm = allowedMoves[lines[i][j]]
-    if (! mm) {
-	return rv
-    }
-    for (var m of mm) {
-	var ncur = moveBy({i, j}, m)
-	// skip if move takes us off-grid
-	if (! ok(ncur)) {
-	    continue
-	}
-	var cDest = cellAt(ncur)
-	if (cDest == cDot) {
-	    for (c of m.s) {
-		rv.push(makeSavedMove(m, c))
-	    }
-	    continue
-	}
-	if (m.s.indexOf(cDest) < 0) {
-	    continue
-	}
-	rv.push(makeSavedMove(m))
-    }
-    return(rv)
-}
-
-pathSyms = '─│┌┐└┘'
-
-// find first path symbol
-first = () => {
-    for (var i = 0; i < N; ++i) {
-	for (var j = 0; j < M; ++j) {
-	    if (pathSyms.indexOf(lines[i][j]) >= 0) return {i, j, c:lines[i][j]}
-	}
-    }
-}
-
-// cur = first()
-cur = {i: 3, j: 0}
-NN = N * M
-
-isBack = (m1, m2) => (m1.di == -m2.di && m1.dj == -m2.dj)
-
-showLocal = () => {
-    var ilo = Math.max(0, cur.i-17)
-    var ihi = Math.min(N-1, ilo+35)
-    var jlo = Math.max(0, cur.j-40)
-    var jhi = Math.min(M-1, jlo+80)
-    var tmp = structuredClone(lines.slice(ilo, ihi).map(l=>l.slice(jlo,jhi)))
-    tmp[cur.i - ilo].splice(cur.j - jlo, 1, '\x1b[30;47m' + tmp[cur.i][cur.j] + '\x1b[39;49m')
-    console.log(tmp.map(l=>l.join('')).join('\n') + '\n\n')
-}
-	       
-show = () => {
-    var tmp = structuredClone(lines)
-    tmp[cur.i].splice(cur.j, 1, '\x1b[30;47m' + tmp[cur.i][cur.j] + '\x1b[39;49m')
-    console.log(tmp.map(l=>l.join('')).join('\n') + '\n\n')
-}
-
-backtrack = false
-
-segSet = 0
-dotsSet = 0
-maxPathNodes = 0
-maxMovesDone = 0
-pathNodes = 0
-movesDone = []
-var mm = [] // set of moves to try from current location
-while(pathNodes < NN) {
-    //    console.log("at " + JSON.stringify(cur))
-    u = 0
-    if (pathNodes > maxPathNodes) {
-	maxPathNodes = pathNodes
-//	if (maxPathNodes % 500 == 0 || maxPathNodes >= 8500) {
-//	console.log("path nodes up to ", maxPathNodes, "\n\n\n\n")
-	show()
-//	}
-    }
-    if (movesDone.length > maxMovesDone) {
-	maxMovesDone = movesDone.length
-    }
-    
-//    console.log("pathNodes: ", pathNodes.size)
-    if (backtrack) {
-	if (movesDone.length == 0) {
-	    throw new Error("reset entire path!!")
-	}
-//	console.log("removing ", cur)
-	pathNodes--
-//	showLocal()
-	mm = movesDone.pop()
-//	console.log("backtracking; saved moves are: " + JSON.stringify(mm))
-	m = mm.shift()
-	if (m.c) {
-	    setCellAt(cur, cDot)
-	    ++dotsSet
-//	    showLocal()
-	}
-	cur = unMoveBy(cur, m)
-	if (mm.length == 0) {
-	    continue // nothing else to try from here, keep backtracking
-	}
-	backtrack = false
-    }
-    if (mm.length == 0) {
-	mm = getMoves(cur)
-    }
-    // console.log("last move was " + JSON.stringify(movesDone.slice(-1)[0][0]))
-    // skip any moves that are back in the same direction from which we came
-    while (mm.length > 0 && movesDone.length > 0 && isBack(mm[0], movesDone.slice(-1)[0][0])) {
-//	showLocal()
-//	console.log("Skipping first move of ", mm, " because of ", movesDone.slice(-1)[0][0])
-	mm.shift()
-    }
-//    showLocal()
-    if (mm.length == 0) {
-//	console.log("backtrack from ", JSON.stringify(cur), " val = ", cellAt(cur), " last move was ", JSON.stringify(movesDone.slice(-1)[0][0]))
-	backtrack = true
-	continue
-    }
-    m = mm[0]
-    cur = moveBy(cur, m)
-    if (m.c) {
-	setCellAt(cur, m.c)
-	++segSet
-    } else {
-//	console.log('(',cur.i,',',cur.j,') == ',cellAt(cur))
-    }
-    movesDone.push(mm)
-    mm = []
-//    console.log(lines.map(l=>l.join('')).slice(0, 20).join('\n'))
-    pathNodes++
-//    showLocal()
-//    console.log(pathNodes.size)
-}
-
-console.log("Got: ", pathNodes, segSet, dotsSet)
-console.log(lines.map(l=>l.join('')).join('\n'))
-cost = {
-    [cDot]: 0,
-    '#': 0,
-    '│': 2,
-    '─': 3,
-    '┌': 5,
-    '┐': 7,
-    '└': 11,
-    '┘': 13
-}
-
-costAt = (i, j) => ((1000 * j + i + 1) * cost[lines[i][j]])
-
-ans = 0
-lines.map((v, i) => lines[i].map((v, j) => ans += costAt(i, j)))
-console.log(ans)
