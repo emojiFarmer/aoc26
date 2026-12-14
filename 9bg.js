@@ -9,21 +9,21 @@ lines = fs.readFileSync("d9.txt").toString().trim().split('\n')
 // L..7..
 // ......
 // ...#..
-// `.trim().split('\n')
+// // `.trim().split('\n')
 
 // // example 2
-lines = `
-..........
-.|.F..|...
-..|....-..
-...L.F-..J
-L...#...-.
-.....-...|
-..7#L..|..
-|.........
-..||..-.-.
-..........
-`.trim().split('\n')
+// lines = `
+// ..........
+// .|.F..|...
+// ..|....-..
+// ...L.F-..J
+// L...#...-.
+// .....-...|
+// ..7#L..|..
+// |.........
+// ..||..-.-.
+// ..........
+// `.trim().split('\n')
 
 // example 3
 // lines = `
@@ -43,15 +43,21 @@ M = lines[0].length
 // convention here: i is row (from 0 at top) and j is column (from 0 at left)
 
 // neighbours which must feed into a square, and their bit flags
-mustFeed = [
-    { dj: -1, di:  0, s: "─└┌", b: 1}, // →
-    { dj:  1, di:  0, s: "─┘┐", b: 2}, // ←
-    { dj:  0, di:  1, s: "│┘└", b: 4}, // ↑
-    { dj:  0, di: -1, s: "│┐┌", b: 8}, // ↓
-]
+mustFeed = {
+    u: { dj:  0, di: -1, s: "│┐┌", b: 8}, // ↓
+    d: { dj:  0, di:  1, s: "│┘└", b: 4}, // ↑
+    l: { dj: -1, di:  0, s: "─└┌", b: 1}, // →
+    r: { dj:  1, di:  0, s: "─┘┐", b: 2} // ←
+}
 
 // Neighbours which can feed into a square, and their bit values
-canFeed = mustFeed.map(v => {let u = structuredClone(v); u.s += cDot; return u})
+canFeed = {}
+Object.keys(mustFeed).map(k => {
+    let v = mustFeed[k]
+    let u = structuredClone(v)
+    u.s += cDot
+    canFeed[k] = u
+})
 
 // deduction when two feeders' bits sum to the index
 deduced = [
@@ -90,7 +96,8 @@ deduce = ({i, j}) => {
     // but only if there are *only* two such neighbours.
     for (feed of [mustFeed, canFeed]) {
         var n = 0
-        for (var f of feed) {
+        for (var k of Object.keys(feed)) {
+	    var f = feed[k]
 	    var to = moveBy({i, j}, f)
             if (ok(to)) {
                 if (f.s.indexOf(cellAt(to)) >= 0) {
@@ -315,9 +322,7 @@ class Graph {
 	this.cellPath.forEach((v) => {
 	    var c = DG.cellFor(v[0].ij, cDot)
 	    var c2 = DG.cellFor(v.slice(-1)[0].ij, cDot)
-	    if (c != c2) {
-		DG.addAdj(c, c2)
-	    }
+	    DG.addAdj(c, c2)
 	})
 	this.Cells.forEach((v) => {
 	    if (v.c != cDot) {
@@ -328,8 +333,10 @@ class Graph {
 		return
 	    for (var m of 'udlr') {
 		var nc = this.cellNeighbour(c, Graph.moveDeltas[m])
-		if (nc && nc.c == cDot) {
-		    DG.addAdj(c, nc)
+		if (nc) {
+		    if (canFeed[m].s.indexOf(nc.c) >= 0) {
+			DG.addAdj(c, nc)
+		    }
 		}
 	    }
 	})
@@ -345,7 +352,6 @@ class Graph {
 	    path.push(c)
 	    if (path.length > max) {
 		max = path.length
-//		console.log("max path length: ", max)
 	    }
 	    seen.add(c)
 	    if (path.length == this.Cells.size) {
@@ -355,9 +361,9 @@ class Graph {
 	    var adj = this.Adj.get(c.tag())
 	    for (var a of adj) {
 		var nc = this.Cells.get(a)
-		if (!seen.has(nc)) {
+		if (nc && !seen.has(nc)) {
 		    if (dfs(nc)) {
-			return
+			return true
 		    }
 		}
 	    }
@@ -365,6 +371,32 @@ class Graph {
 	    seen.delete(c)
 	}
 	dfs(this.anchor)
+	seen = new Set()
+	path = []
+	console.log("max path length: ", max)
+	var dfs2 = (c) => {
+	    path.push(c)
+	    seen.add(c)
+	    console.log("path len: ", path.length)
+	    if (path.length == max) {
+		console.log("cloning")
+		rv = structuredClone(path)
+		return true
+	    }
+	    console.log("looking at ", JSON.stringify(c))
+	    var adj = this.Adj.get(c.tag())
+	    for (var a of adj) {
+		var nc = this.Cells.get(a)
+		if (nc && !seen.has(nc)) {
+		    if (dfs2(nc)) {
+			return true
+		    }
+		}
+	    }
+	    path.pop()
+	    seen.delete(c)
+	}
+	dfs2(this.anchor)
 	return rv
     }
 }
@@ -378,7 +410,7 @@ DG = G.shrinkPaths()
 console.log("After shrinking paths")
 DG.dump()
 p = DG.longestPath()
-//console.log(p)
+console.log(p)
 prev = null
 prevPath = null
 for (c of p) {
