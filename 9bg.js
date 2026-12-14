@@ -9,9 +9,9 @@ lines = fs.readFileSync("d9.txt").toString().trim().split('\n')
 // L..7..
 // ......
 // ...#..
-// // `.trim().split('\n')
+// `.trim().split('\n')
 
-// // example 2
+// example 2
 // lines = `
 // ..........
 // .|.F..|...
@@ -262,6 +262,7 @@ class Graph {
     // build a map from cell tag to path ID.
     findPaths() {
 	this.cellPath = new Map()
+	this.allPaths = []
 	var numPath = 0
 	this.Cells.forEach( (c, t) => {
 	    if (c.c == cDot || this.cellPath.has(t))
@@ -306,7 +307,8 @@ class Graph {
 		}
 		++dirs
 	    }
-	    console.log("Got path: ", JSON.stringify(path))
+//	    console.log("Got path: ", JSON.stringify(path))
+	    this.allPaths.push(path)
 	    for (c of path) {
 		this.cellPath.set(c.tag(), path)
 	    }
@@ -319,11 +321,11 @@ class Graph {
     // - each non-path cell is preserved, and adjacencies are created to all non-path neighbours
     shrinkPaths() {
 	var DG = new Graph()
-	this.cellPath.forEach((v) => {
+	for (var v of this.allPaths) {
 	    var c = DG.cellFor(v[0].ij, cDot)
 	    var c2 = DG.cellFor(v.slice(-1)[0].ij, cDot)
 	    DG.addAdj(c, c2)
-	})
+	}
 	this.Cells.forEach((v) => {
 	    if (v.c != cDot) {
 		return
@@ -331,11 +333,15 @@ class Graph {
 	    var c = DG.cellFor(v.ij, cDot)
 	    if (!c)
 		return
+	    var cp = this.cellPath.get(c.tag())
 	    for (var m of 'udlr') {
 		var nc = this.cellNeighbour(c, Graph.moveDeltas[m])
 		if (nc) {
-		    if (canFeed[m].s.indexOf(nc.c) >= 0) {
-			DG.addAdj(c, nc)
+		    var ncp = this.cellPath.get(nc.tag())
+		    if ((!cp) || (!ncp) || (cp != ncp)) {
+			if (canFeed[m].s.indexOf(nc.c) >= 0) {
+			    DG.addAdj(c, nc)
+			}
 		    }
 		}
 	    }
@@ -352,6 +358,7 @@ class Graph {
 	    path.push(c)
 	    if (path.length > max) {
 		max = path.length
+		console.log("max path length: ", max, " / ", this.Cells.size)
 	    }
 	    seen.add(c)
 	    if (path.length == this.Cells.size) {
