@@ -236,8 +236,8 @@ show = () => {
     console.log(lines.map(l=>l.join('')).join('\n') + '\n\n')
 }
 
-deduce = ({i, j}) => {
-    var ch = cellAt({i, j})
+deduce = (loc) => {
+    var ch = cellAt(loc)
     if (ch == '#')
 	return false
     // check first for a connection between two neighbours
@@ -248,7 +248,7 @@ deduce = ({i, j}) => {
     for (feed of [mustFeed, canFeed]) {
         var n = 0
         for (var f of Object.values(feed)) {
-	    var to = moveBy({i, j}, f)
+	    var to = moveBy(loc, f)
             if (ok(to)) {
                 if (f.s.indexOf(cellAt(to)) >= 0) {
                     n += f.b
@@ -257,7 +257,7 @@ deduce = ({i, j}) => {
         }
         var got = deduced[n]
         if (got && got != '.' && got != ch) {
-            setCellAt({i, j}, got)
+            setCellAt(loc, got)
             return true
         }
     }
