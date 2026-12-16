@@ -1,6 +1,14 @@
 fs = require("fs")
 lines = fs.readFileSync("d9.txt").toString().trim().split('\n')
 
+// This approach uses `uldr` to represent cells where 1/2 of the full
+// trace is known (i.e. from the top, left, bottom, or right to
+// the cell centre).  A new deduction type fills in 1/2 cells,
+// and another tests for whether only a single conversion from a 1/2
+// cell to a compatible full cell would lead to a valid path.  If so,
+// that conversion must be correct.  (Invalid paths are those that
+// hit a dead end or close a loop.)
+
 // example 1
 // lines = `
 // ...#..
