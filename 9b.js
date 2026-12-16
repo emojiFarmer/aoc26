@@ -38,7 +38,7 @@ lines = lines.map(l => l.split(''))
 dotCount = 0
 partialCount = 0
 lines.map(l => l.map(v => {if (v == '.') ++dotCount}))
-	  
+          
 // characters to represent a single connection to a neighbouring cell
 var incChars = '.udlr'
 
@@ -123,41 +123,41 @@ for (k in mustFeed) {
 
 // deduction when two feeders' bits sum to the index
 deduced = [
-    '.',	//  0
-    '.',	//  1
-    '.',	//  2
-    '-',	//  3 = → ←
-    '.',	//  4
-    '7',	//  5 = → ↑
-    'F',	//  6 = ← ↑
-    '.',	//  7
-    '.',	//  8
+    '.',        //  0
+    '.',        //  1
+    '.',        //  2
+    '-',        //  3 = → ←
+    '.',        //  4
+    '7',        //  5 = → ↑
+    'F',        //  6 = ← ↑
+    '.',        //  7
+    '.',        //  8
     'J',        //  9 = → ↓
-    'L',	// 10 = ← ↓
-    '.',	// 11
-    '|',	// 12 = ↑ ↓
-    '.',	// 13
-    '.',	// 14
-    '.',	// 15
+    'L',        // 10 = ← ↓
+    '.',        // 11
+    '|',        // 12 = ↑ ↓
+    '.',        // 13
+    '.',        // 14
+    '.',        // 15
 ]
 
 deducedMulti = [
-    '.',	//  0
-    'l',	//  1
-    'r',	//  2
-    '─',	//  3 = → ←
-    'd',	//  4
-    '7',	//  5 = → ↑
-    'F',	//  6 = ← ↑
-    '.',	//  7
-    'u',	//  8
-    'J',	//  9 = → ↓
-    'L',	// 10 = ← ↓
-    '.',	// 11
-    '|',	// 12 = ↑ ↓
-    '.',	// 13
-    '.',	// 14
-    '.',	// 15
+    '.',        //  0
+    'l',        //  1
+    'r',        //  2
+    '─',        //  3 = → ←
+    'd',        //  4
+    '7',        //  5 = → ↑
+    'F',        //  6 = ← ↑
+    '.',        //  7
+    'u',        //  8
+    'J',        //  9 = → ↓
+    'L',        // 10 = ← ↓
+    '.',        // 11
+    '|',        // 12 = ↑ ↓
+    '.',        // 13
+    '.',        // 14
+    '.',        // 15
 ]
 
 ok = ({i, j}) => (i >= 0 && j >= 0 && i < N && j < M)
@@ -170,17 +170,17 @@ cellAt    = ({i, j})    => lines[i][j]
 // reduce the dot count.
 setCellAt = ({i, j}, v) => {
     if (partialTrace.indexOf(lines[i][j]) >= 1) { // not 0, don't want to include '.'
-	--partialCount
+        --partialCount
     }
     if (partialTrace.indexOf(v) >= 0) {
-	++partialCount
+        ++partialCount
     }
     lines[i][j] = v
     if (fullTrace.indexOf(v) >= 0) {
-	--dotCount
+        --dotCount
     }
     if (!v) {
-	throw new Error ("setting empty value for cell " + tag({i,j}) + ": " + v)
+        throw new Error ("setting empty value for cell " + tag({i,j}) + ": " + v)
     }
 }
 
@@ -193,7 +193,7 @@ show = () => {
 deduce = (loc) => {
     var ch = cellAt(loc)
     if (ch == '#')
-	return false
+        return false
     // check first for a connection between two neighbours
     // that *must* feed this slot; if none found, check for
     // one between two neighbours that *can* feed this slot,
@@ -202,7 +202,7 @@ deduce = (loc) => {
     for (feed of [mustFeed, canFeed]) {
         var n = 0
         for (var f of Object.values(feed)) {
-	    var to = moveBy(loc, f)
+            var to = moveBy(loc, f)
             if (ok(to)) {
                 if (f.s.indexOf(cellAt(to)) >= 0) {
                     n += f.b
@@ -221,7 +221,7 @@ deduce = (loc) => {
 deduce2 = (loc) => {
     var ch = cellAt(loc)
     if (partialTrace.indexOf(ch) < 0)
-	return false
+        return false
     // check first for a connection between two neighbours
     // that *must* feed this slot; if none found, check for
     // one between two neighbours that *can* feed this slot,
@@ -230,7 +230,7 @@ deduce2 = (loc) => {
     for (feed of [mustFeed, canFeed]) {
         var n = 0
         for (var f of Object.values(feed)) {
-	    var to = moveBy(loc, f)
+            var to = moveBy(loc, f)
             if (ok(to)) {
                 if (f.s.indexOf(cellAt(to)) >= 0) {
                     n += f.b
@@ -255,14 +255,14 @@ deduce3 = (loc) => {
     var n = 0
     var lc
     for (var c of compatChar[ch]) {
-	if (pathAllowed(loc, c)) {
-	    lc = c
-	    n++
-	}
+        if (pathAllowed(loc, c)) {
+            lc = c
+            n++
+        }
     }
     if (n == 1) {
-	setCellAt(loc, lc)
-	return true
+        setCellAt(loc, lc)
+        return true
     }
 }
     
@@ -281,45 +281,45 @@ pathAllowed = (start, c) => {
     var lastMove = null
     var n = 0
     while (n < 2) {
-	seen.add(tag(cur))
-	if (partialTrace.indexOf(c) >= 0) {
-	    if (n == 1) {
-		return true // reached a partial cell
-	    } else {
-		n++
-		cur = start
-		lastMove = null
-		c = cStart
-		continue // try the other direction (don't reset `seen`)
-	    }
-	}
-	if (c == '#') {
-	    throw new error ("Path reached forbidden cell")
-	}
-	// find the move out of this fully-traced cell
-	var m
-	if (lastMove === null) {
-	    m = outMoves[c][n]
-	} else {
-	    m = outMoves[c][0]
-	    if (m === negMove[lastMove]) {
-		m = outMoves[c][1]
-	    }
-	}
-	var next = moveBy(cur, moveDeltas[m])
-	if (!ok(next)) {
-	    return false // hit boundary
-	}
-	var cNext = cellAt(next)
-	if (inMoves[cNext].indexOf(m) < 0) {
-	    return false // hit dead end
-	}
-	if (seen.has(tag(next))) {
-	    return false // closed a loop
-	}
-	lastMove = m
-	cur = next
-	c = cNext
+        seen.add(tag(cur))
+        if (partialTrace.indexOf(c) >= 0) {
+            if (n == 1) {
+                return true // reached a partial cell
+            } else {
+                n++
+                cur = start
+                lastMove = null
+                c = cStart
+                continue // try the other direction (don't reset `seen`)
+            }
+        }
+        if (c == '#') {
+            throw new error ("Path reached forbidden cell")
+        }
+        // find the move out of this fully-traced cell
+        var m
+        if (lastMove === null) {
+            m = outMoves[c][n]
+        } else {
+            m = outMoves[c][0]
+            if (m === negMove[lastMove]) {
+                m = outMoves[c][1]
+            }
+        }
+        var next = moveBy(cur, moveDeltas[m])
+        if (!ok(next)) {
+            return false // hit boundary
+        }
+        var cNext = cellAt(next)
+        if (inMoves[cNext].indexOf(m) < 0) {
+            return false // hit dead end
+        }
+        if (seen.has(tag(next))) {
+            return false // closed a loop
+        }
+        lastMove = m
+        cur = next
+        c = cNext
     }
 }
 
@@ -377,4 +377,4 @@ ans = 0
 lines.map((v, i) => lines[i].map((v, j) => ans += costAt(i, j)))
 console.log("Cost: ", ans)
 
-	
+        
