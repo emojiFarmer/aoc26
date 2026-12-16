@@ -292,22 +292,22 @@ deduce2 = ({i, j}) => {
     return false
 }
 
-deduce3 = ({i, j}) => {
+deduce3 = (loc) => {
     // for every character compatible with the current partial one,
     // see whether using it creates an allowed path.  If there is only one
     // that does, that character must be the one for this cell
-    var ch = cellAt({i, j})
+    var ch = cellAt(loc)
     if (!compatChar[ch]) return false
     var n = 0
     var lc
     for (var c of compatChar[ch]) {
-	if (pathAllowed({i,j}, c)) {
+	if (pathAllowed(loc, c)) {
 	    lc = c
 	    n++
 	}
     }
     if (n == 1) {
-	setCellAt({i,j},lc)
+	setCellAt(loc, lc)
 	return true
     }
 }
