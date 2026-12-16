@@ -220,6 +220,8 @@ moveBy    = ({i, j}, m) => ({i: i + m.di, j: j + m.dj})
 unMoveBy  = ({i, j}, m) => ({i: i - m.di, j: j - m.dj})
 cellAt    = ({i, j})    => lines[i][j]
 
+// set a cell to a value, and if it is a fully-traced value,
+// reduce the dot count.
 setCellAt = ({i, j}, v) => {
     lines[i][j] = v
     if (fullTrace.indexOf(v) >= 0) {
