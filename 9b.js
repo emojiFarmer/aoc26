@@ -36,6 +36,7 @@ lines = fs.readFileSync("d9.txt").toString().trim().split('\n')
 
 lines = lines.map(l => l.split(''))
 dotCount = 0
+partialCount = 0
 lines.map(l => l.map(v => {if (v == '.') ++dotCount}))
 	  
 // characters to represent a single connection to a neighbouring cell
@@ -99,61 +100,6 @@ negMove = {
     'd': 'u',
     'l': 'r',
     'r': 'l'
-}
-
-
-// for each character in a cell, and a possible move compatible with it,
-// the resulting character in the origin cell when tracing the move
-
-trace = {
-    '|':{
-	'u':'|',
-	'd':'|'
-    },
-    '-':{
-	'l':'-',
-	'r':'-'
-    },
-    'L':{
-	'r':'L',
-	'u':'L'
-    },
-    'F':{
-	'r':'F',
-	'd':'F'
-    },
-    '7':{
-	'l':'7',
-	'd':'7'
-    },
-    'J':{
-	'u':'J',
-	'l':'J'
-    },
-    'u':{
-	'u':'u',
-	'd':'|',
-	'l':'J',
-	'r':'L'
-    },
-    'd':{
-	'u':'|',
-	'd':'d',
-	'l':'7',
-	'r':'F'
-    },
-    'l':{
-	'u':'J',
-	'd':'7',
-	'l':'l',
-	'r':'-'
-    },
-    'r':{
-	'u':'L',
-	'd':'F',
-	'l':'-',
-	'r':'r'
-    }
 }
 
 // for each of the partial path chars, which full path chars are
@@ -223,6 +169,12 @@ cellAt    = ({i, j})    => lines[i][j]
 // set a cell to a value, and if it is a fully-traced value,
 // reduce the dot count.
 setCellAt = ({i, j}, v) => {
+    if (partialTrace.indexOf(lines[i][j]) >= 1) { // not 0, don't want to include '.'
+	--partialCount
+    }
+    if (partialTrace.indexOf(v) >= 0) {
+	++partialCount
+    }
     lines[i][j] = v
     if (fullTrace.indexOf(v) >= 0) {
 	--dotCount
@@ -389,19 +341,23 @@ pass3 = () => {
     return(nn)
 }
 
+summary = (phase) => {
+    console.log("After deduction", phase, "dots =", dotCount, "partials =",partialCount)
+}
+
 while (dotCount > 0) {
     while (pass()) {
     }
-    console.log("After deduction", dotCount)
-
+    summary(1)
     while (pass2()) {
     }
-    console.log("After deduction2", dotCount)
+    summary(2)
 
     while (pass3()) {
     }
-    console.log("After deduction3", dotCount)
+    summary(3)
 }
+console.log("Final trace map:")
 show()
 
 cost = {
@@ -419,6 +375,6 @@ costAt = (i, j) => ((1000 * j + i + 1) * cost[lines[i][j]])
 
 ans = 0
 lines.map((v, i) => lines[i].map((v, j) => ans += costAt(i, j)))
-console.log(ans)
+console.log("Cost: ", ans)
 
 	
