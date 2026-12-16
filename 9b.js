@@ -1,8 +1,6 @@
 fs = require("fs")
 lines = fs.readFileSync("d9.txt").toString().trim().split('\n')
 
-// third approach: just use line drawing chars
-
 // example 1
 // lines = `
 // ...#..
