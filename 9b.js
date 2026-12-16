@@ -57,6 +57,7 @@ mustFeed = {
 }
 
 var fullTrace = '|-LFJ7'
+var partialTrace = '.udlr'
 
 // map of moves allowed into a fully traced cell
 var inMoves = {
@@ -221,8 +222,9 @@ cellAt    = ({i, j})    => lines[i][j]
 
 setCellAt = ({i, j}, v) => {
     lines[i][j] = v
-    if (v == 'L' || v == '7' || v == '-' || v == '|' || v == 'F' || v == 'J')
+    if (fullTrace.indexOf(v) >= 0) {
 	--dotCount
+    }
     if (!v) {
 	throw new Error ("setting empty value for cell " + tag({i,j}) + ": " + v)
     }
@@ -292,25 +294,19 @@ deduce2 = ({i, j}) => {
 
 deduce3 = ({i, j}) => {
     // for every character compatible with the current partial one,
-    // see whether using it completes a path.  If there is only one
-    // that doesn't, that character must be the one for this cell
+    // see whether using it creates an allowed path.  If there is only one
+    // that does, that character must be the one for this cell
     var ch = cellAt({i, j})
-//    console.log("at", i, j,ch)
     if (!compatChar[ch]) return false
     var n = 0
     var lc
     for (var c of compatChar[ch]) {
-//	console.log("   looking at ",c)
 	if (pathAllowed({i,j}, c)) {
-//	    console.log("   path allowed ")
 	    lc = c
 	    n++
-	} else {
-//	    console.log("   path not allowed")
 	}
     }
     if (n == 1) {
-//	console.log("   only", lc, "is allowed")
 	setCellAt({i,j},lc)
 	return true
     }
@@ -331,10 +327,8 @@ pathAllowed = (start, c) => {
     var lastMove = null
     var n = 0
     while (n < 2) {
-	// record having been to this cell
 	seen.add(tag(cur))
-//	console.log('      path cell', cur)
-	if (c == 'u' || c == 'd' || c == 'l' || c == 'r' || c == '.') {
+	if (partialTrace.indexOf(c) >= 0) {
 	    if (n == 1) {
 		return true // reached a partial cell
 	    } else {
@@ -367,7 +361,7 @@ pathAllowed = (start, c) => {
 	    return false // hit dead end
 	}
 	if (seen.has(tag(next))) {
-	    return false
+	    return false // closed a loop
 	}
 	lastMove = m
 	cur = next
@@ -396,19 +390,15 @@ pass3 = () => {
 while (dotCount > 0) {
     while (pass()) {
     }
-
     console.log("After deduction", dotCount)
-//    show()
 
     while (pass2()) {
     }
     console.log("After deduction2", dotCount)
-//    show()
 
     while (pass3()) {
     }
     console.log("After deduction3", dotCount)
-//    show()
 }
 show()
 
