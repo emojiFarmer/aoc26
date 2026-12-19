@@ -42,13 +42,13 @@ findAll = (needle, haystack) => {
 var A // map array ravelled into in one string
 var moves // moves as changes to an index in A
 
-bfs = (start, target) => {
+dfs = (start, target) => {
     var seen = new Set()
     return bfs_rec(start, target, seen)
 }
 
 // uses globals A, moves, target
-bfs_rec = (start, target, seen) => {
+dfs_rec = (start, target, seen) => {
     if (start == target) {
         return 0
     }
@@ -61,7 +61,7 @@ bfs_rec = (start, target, seen) => {
         if (A[next] == '#' || A[next] == '@') continue
         A[next] = '@'
         A[start] = '.'
-        var len = bfs_rec(next, target, seen)
+        var len = dfs_rec(next, target, seen)
         A[start] = '@'
         A[next] = '.'
         minLen = Math.min(len, minLen)
@@ -80,7 +80,7 @@ for (p of probs) {
     var shelters = findAll('S', A)
     var n = 0
     for (var i in robots) {
-        n += bfs(robots[i], shelters[i])
+        n += dfs(robots[i], shelters[i])
     }
     prod *= n
 }
