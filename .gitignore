@@ -1,1 +1,9 @@
-d*.txt
+.gitignore
+*~
+*.txt
+\#*
+*.svg
+*.pdf
+*.R
+^[0-9]+[ab]\.\+.js
+
