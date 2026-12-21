@@ -56,10 +56,10 @@ bfs = (A, start, target, moves, shortestPaths) => {
 	// advance from each position in lastQueue, putting new positions in queue
 	while (lastQueue.length > 0) {
 	    var p = lastQueue.shift()
-	    var posShortestSum = 0
+	    var posProdShortest = 1
 	    if (shortestPaths) {
 		for (r in target) {
-		    posShortestSum += shortestPaths[r+','+p.pos[r]]
+		    posProdShortest *= shortestPaths[r+','+p.pos[r]]
 		}
 	    }
 	    for (var im in moves) {
@@ -79,11 +79,11 @@ bfs = (A, start, target, moves, shortestPaths) => {
 		    return p.moves+im
 		}
 		if (shortestPaths) {
-		    var nextShortestSum = 0
+		    var nextProdShortest = 1
 		    for (r in target) {
-			nextShortestSum += shortestPaths[r+','+next[r]]
+			nextProdShortest *= shortestPaths[r+','+next[r]]
 		    }
-		    if (nextShortestSum > posShortestSum + 3) {
+		    if (nextProdShortest / posProdShortest > 1.5) {
 			continue
 		    }
 		}
@@ -127,9 +127,11 @@ doMoves = (A, start, target, moves, ans) => {
 // skip easy problems 0, 3, 4, which have these answers:
 // 0: 25  3: 79  4: 513
 // current best:  1: 25, 2: 38
+// actual answers are these, except 2:37.
+// focus on finding that solution
 
 var prod = 1
-probs = [probs[1]]
+probs = [probs[2]]
 
 var pn=0
 for (var p of probs) {
@@ -185,4 +187,5 @@ console.log(prod)
 
 
 // 962516250 : too high
+// 924015600 : too low (changed one 25 to 24)
 
