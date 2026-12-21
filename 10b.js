@@ -43,7 +43,8 @@ findAll = (needle, haystack) => {
     return Array.from(haystack.matchAll(needle).map(m => m.index))
 }
 
-bfs = (A, start, target, moves) => {
+var showDepth = false
+bfs = (A, start, target, moves, shortestPaths) => {
     var seen = {}
     var depth = 0
     var lastQueue = [{pos: start, moves: ""}]
@@ -55,6 +56,12 @@ bfs = (A, start, target, moves) => {
 	// advance from each position in lastQueue, putting new positions in queue
 	while (lastQueue.length > 0) {
 	    var p = lastQueue.shift()
+	    var posShortestSum = 0
+	    if (shortestPaths) {
+		for (r in target) {
+		    posShortestSum += shortestPaths[r+','+p.pos[r]]
+		}
+	    }
 	    for (var im in moves) {
 		var m = moves[im]
 		var next = p.pos.slice()
@@ -71,39 +78,78 @@ bfs = (A, start, target, moves) => {
 		if (lab == targetLab) {
 		    return p.moves+im
 		}
+		if (shortestPaths) {
+		    var nextShortestSum = 0
+		    for (r in target) {
+			nextShortestSum += shortestPaths[r+','+next[r]]
+		    }
+		    if (nextShortestSum > posShortestSum + 3) {
+			continue
+		    }
+		}
 		seen[lab] = null
 		queue.push({pos: next, moves: p.moves+im})
 	    }
 	}
 	lastQueue = queue
 	queue = []
-//	depth++
-//	console.log("depth:", depth, "queue size:",lastQueue.length)
+	if (showDepth) {
+	    depth++
+	    console.log("depth:", depth, "queue size:",lastQueue.length, new Date())
+	}
     }
     return null
 }
 
-// skip easy problems 0, 3, 4, which have these answers:
-var prod = 25*79*513
-probs = [probs[1],probs[2]]
+doMoves = (A, start, target, moves, ans) => {
+    var targetLab = target.join(',')
+    var lab = start.join(',')
+    for (var m in ans) {
+	if (lab == targetLab) {
+	    break
+	}
+	if (!m in moves) {
+	    throw new Error("invalid move:", m)
+	}
+	for (var r in start) {
+	    var next = start[r] + moves[ans[m]]
+	    if (A[next] == '.') {
+		start[r] = next
+	    }
+	}
+	lab = start.join(',')
+    }
+    return lab
+}
 
+	    
+    
+// skip easy problems 0, 3, 4, which have these answers:
+// 0: 25  3: 79  4: 513
+// current best:  1: 25, 2: 38
+
+var prod = 1
+probs = [probs[1]]
+
+var pn=0
 for (var p of probs) {
     var lines = p.split('\n')
     var N = lines.length
     var M = lines[0].length
     var A = lines.join('')
-    var moves = {r:1, d:M, u:-M, l:-1}
+    var moves = {d:M, r:1, u:-M, l:-1}
     var robots = findAll('@', A)
     var shelters = findAll('S', A)
     A = A.replaceAll('S','.')
     A = A.replaceAll('@','.')
-    console.log("trying:\n"+lines.join("\n"))
+    console.log("trying: #",pn++,"\n"+lines.join("\n"))
     A = A.split('')
     var shortestPathLength = {} // keys are "r;pos" (robot, position in A)
     var laneWidth = (M-1) / robots.length - 1
-    console.log("laneWidth", laneWidth, "arrayWidth", M)
+//    console.log("laneWidth", laneWidth, "arrayWidth", M)
     // for each robot and each position in that robot's maze, calculate
     // the shortest path to the shelter
+    showDepth = false
     for (var r = 0; r < robots.length; r++) {
 	var colStart = (laneWidth + 1) * r + 1
 	for (var i = 1; i < N - 1; i++) {
@@ -116,11 +162,27 @@ for (var p of probs) {
 	    }
 	}
     }
-    console.log("problem",p,"shortest",JSON.stringify(shortestPathLength))
+    showDepth = true
+    soln = bfs(A, robots, shelters, moves, shortestPathLength)
+    if (soln === null) {
+	throw new Error("no solution")
+    }
+    var targetLab = shelters.join(',')
+    var lab = doMoves(A, robots, shelters, moves, soln)
+    if (lab != targetLab) {
+	
+	console.log("soln invalid:",soln, targetLab, lab)
+	throw new Error("invalid")
+    } else {
+	console.log("Verified!")
+    }
+    console.log("got", soln.length, soln)
+    prod *= (soln == null) ? Infinity: soln.length
 }
 
 console.log(prod)
 
 
 
+// 962516250 : too high
 
