@@ -1,68 +1,68 @@
 fs = require("fs")
 
-raw = fs.readFileSync("d12.txt").toString().trim()
+//raw = fs.readFileSync("d12.txt").toString().trim()
 
 // example:
-// raw = `
-// Room "T":
+raw = `
+Room "T":
 
-// 92tt9
-// 2929t
-// TTt2T
-// ttt29
-// 99t9t
+92tt9
+2929t
+TTt2T
+ttt29
+99t9t
 
-// ##.##
-// ##..#
-// ..#..
-// #...#
-// ##.##
-
-
-// Room "t":
-
-// t9tt9
-// 9t2tt
-// t9t9t
-// tt22t
-// 9tt29
-
-// ##.##
-// ##..#
-// ..#..
-// #..##
-// ##.##
+##.##
+##..#
+..#..
+#...#
+##.##
 
 
-// Room "9":
+Room "t":
 
-// 92229
-// ttt9t
-// t2ttt
-// t9t29
-// 9tt9t
+t9tt9
+9t2tt
+t9t9t
+tt22t
+9tt29
 
-// ##.##
-// ###.#
-// ..#..
-// #.###
-// ##.##
+##.##
+##..#
+..#..
+#..##
+##.##
 
 
-// Room "2":
+Room "9":
 
-// 92299
-// 222t2
-// 222t2
-// 9t222
-// 29229
+92229
+ttt9t
+t2ttt
+t9t29
+9tt9t
 
-// ##.##
-// #..##
-// ..#..
-// ##..#
-// ##.##
-// `.trim()
+##.##
+###.#
+..#..
+#.###
+##.##
+
+
+Room "2":
+
+92299
+222t2
+222t2
+9t222
+29229
+
+##.##
+#..##
+..#..
+##..#
+##.##
+`.trim()
 
 lines2CharArray = l => l.split('\n').join('').split('')
 rect = (l, N) => Array.from(l.matchAll(new RegExp('.{'+N+'}','g'))).map(x=>x[0]).join('\n')
@@ -146,8 +146,6 @@ spath = (room, from, to, N, M) => {
     var nqueue = [from]
     var queue = []
 
-// can we do move m at position i (in linear coordinates 0...(M*N-1), given
-// the shape of the room?
     while (nqueue.length > 0) {
 	queue = nqueue
 	nqueue = []
@@ -165,8 +163,52 @@ spath = (room, from, to, N, M) => {
 		    if (seen[next]) {
 			continue
 		    }
-		    seen[next] = seen[pos]+m
+		    seen[next] = seen[pos] + m
 		    nqueue.push(next)
+		}
+	    }
+	}
+    }
+    return null
+}
+
+// breadth first search for shortest path in recursive (not mundane)
+// rooms, with cell adjacencies given like so:
+// {"2lu":24,"2dr":24,"Tlr":40,"tru":24,"tdl":24}
+// which says the only two paths allowed through a cell with 't'
+// are between the cell on the left(l) and the cell above(u)
+// and between the cell below(d) and the cell to the right (r)
+spathadj = (room, from, to, moveIn, moveOut, adj, N, M) => {
+    var MN = M * N             // basic grid size
+    var moves = {  // moves, as changes in linear coordinate
+	u: -M,
+	d: M,
+	l: -1,
+	r: 1
+    }
+    var revMove = m => ({u: 'd', d: 'u', l: 'r', r: 'l'}[m])
+	
+    var seen = {[from]:""}
+    var nqueue = [{pos:from, prevDir: revMove(moveIn)}]
+    var queue = []
+    var prevDir = revMove(moveIn)
+    while (nqueue.length > 0) {
+	queue = nqueue
+	nqueue = []
+	while (queue.length > 0) {
+	    var {pos, prevDir} = queue.shift()
+	    console.log("pos=",pos,"; prevDir=",prevDir,", cur=",room[pos])
+	    if (pos == to && adj[room[pos] + prevDir + moveOut]) {
+		return seen[pos]
+	    }
+	    for (var m in moves) {
+		if (adj[room[pos] + prevDir + m]) {
+		    var next = pos + moves[m]
+		    if (seen[next]) {
+			continue
+		    }
+		    seen[next] = seen[pos] + m
+		    nqueue.push({pos:next, prevDir: revMove(m)})
 		}
 	    }
 	}
@@ -221,6 +263,7 @@ for (var ir in rooms) {
 		continue
 	    }
 	    r.sp[m+n] = spath(r.mun, doors[m], doors[n], N, M)
+	    r.sp[n+m] = r.sp[m+n] // symmetrize
 	}
     }
 }
@@ -257,8 +300,8 @@ var edgeToLin = {
 
 for (var rn in rooms) {
     var r = expand(rooms[rn].rec, 'mun')
-    console.log("Room",rn)
-    console.log(rect(r, M*M))
+    // console.log("Room",rn)
+    // console.log(rect(r, M*M))
     for (var e1 in edgeToLin) {
 	for (var e2 in edgeToLin) {
 	    if (e2 <= e1) {
@@ -279,7 +322,8 @@ for (var rn in rooms) {
 			    if (SP[tag]) {
 				throw new Error ("multiple paths!")
 			    }
-			    SP[tag]=p.length
+			    SP[tag] = p.length
+			    SP[rn + e2 + e1] = p.length // symmetrize
 			}
 		    }
 		}
@@ -287,6 +331,13 @@ for (var rn in rooms) {
 	}
     }
 }
+
+// new function that finds a shortest path through each room's recursive expansion
+// but only allowing moves that have a shortest path (through the current room)
+// between the incoming edge of the current room and the incoming edge of the possible
+// next room.
+
+// then, expand the path sequences recursively, summing shortest path lengths at the final stage.
 
 console.log(JSON.stringify(SP))
 
