@@ -70,7 +70,7 @@ rect = (l, N) => Array.from(l.matchAll(new RegExp('.{'+N+'}','g'))).map(x=>x[0])
 var roomlines = raw.split('\n\n\n')
 var r = new RegExp('Room "(?<tag>[^"]+)":\n\n(?<rec>([a-zA-Z0-9]+\n)+)\n(?<mun>([#.]+\n?)+)')
 var rooms = {}
-var N, M
+var N, M, HN, HM
 
 // By inspection, rooms are all the same size, and the mundane expansion has
 // doors only at the centre of each edge.  Parse and confirm!
@@ -80,6 +80,7 @@ roomlines.map( v => {
     var n = (g.mun.length + 1) / (m + 1)
     if (!M) {
 	M = m
+	HM = Math.floor(M / 2) // index of mid column
     } else {
 	if (M != m) {
 	    throw new Error("inconsistent width", M, m)
@@ -87,6 +88,7 @@ roomlines.map( v => {
     }
     if (!N) {
 	N = n
+	HN = Math.floor(N / 2) // index of mid row
     } else {
 	if (N != n) {
 	    throw new Error("inconsistent height", N, n)
@@ -97,17 +99,12 @@ roomlines.map( v => {
     for (var i in mun) {
 	var row = Math.floor(i / M)
 	var col = i % M
-	if (((row == 0 || row == N - 1) && mun[i] != (col == Math.floor(M / 2) ? '.' : '#'))
-	    || ((col == 0 || col == M - 1) && mun[i] != (row == Math.floor(N / 2) ? '.' : '#')))
+	if (((row == 0 || row == N - 1) && mun[i] != (col == HM ? '.' : '#'))
+	    || ((col == 0 || col == M - 1) && mun[i] != (row == HN ? '.' : '#')))
 	    throw new Error("unexpected door pattern:\n"+rect(mun, M))
     }
     rooms[g.tag] = {mun, rec}
 })
-
-// constants determined from dimensions
-
-var HN = Math.floor(N / 2) // index of mid row
-var HM = Math.floor(M / 2) // index of mid column
 
 var moves = {  // moves, as changes in linear coordinate
     u: -M,
