@@ -1,68 +1,68 @@
 fs = require("fs")
 
-raw = fs.readFileSync("d12.txt").toString().trim()
+// raw = fs.readFileSync("d12.txt").toString().trim()
 
 // example:
-// raw = `
-// Room "T":
+raw = `
+Room "T":
 
-// 92tt9
-// 2929t
-// TTt2T
-// ttt29
-// 99t9t
+92tt9
+2929t
+TTt2T
+ttt29
+99t9t
 
-// ##.##
-// ##..#
-// ..#..
-// #...#
-// ##.##
-
-
-// Room "t":
-
-// t9tt9
-// 9t2tt
-// t9t9t
-// tt22t
-// 9tt29
-
-// ##.##
-// ##..#
-// ..#..
-// #..##
-// ##.##
+##.##
+##..#
+..#..
+#...#
+##.##
 
 
-// Room "9":
+Room "t":
 
-// 92229
-// ttt9t
-// t2ttt
-// t9t29
-// 9tt9t
+t9tt9
+9t2tt
+t9t9t
+tt22t
+9tt29
 
-// ##.##
-// ###.#
-// ..#..
-// #.###
-// ##.##
+##.##
+##..#
+..#..
+#..##
+##.##
 
 
-// Room "2":
+Room "9":
 
-// 92299
-// 222t2
-// 222t2
-// 9t222
-// 29229
+92229
+ttt9t
+t2ttt
+t9t29
+9tt9t
 
-// ##.##
-// #..##
-// ..#..
-// ##..#
-// ##.##
-// `.trim()
+##.##
+###.#
+..#..
+#.###
+##.##
+
+
+Room "2":
+
+92299
+222t2
+222t2
+9t222
+29229
+
+##.##
+#..##
+..#..
+##..#
+##.##
+`.trim()
 
 lines2CharArray = l => l.split('\n').join('').split('')
 rect = (l, N) => Array.from(l.matchAll(new RegExp('.{'+N+'}','g'))).map(x=>x[0]).join('\n')
@@ -104,20 +104,20 @@ roomlines.map( v => {
     rooms[g.tag] = {mun, rec}
 })
 
-var HN = Math.floor(N / 2)
-var HM = Math.floor(M / 2)
-var MN = M * N
+// constants determined from dimensions
 
-var moves = {
+var HN = Math.floor(N / 2) // index of mid row
+var HM = Math.floor(M / 2) // index of mid column
+
+var moves = {  // moves, as changes in linear coordinate
     u: -M,
     d: M,
     l: -1,
     r: 1
 }
-
 // can we do move m at position i (in linear coordinates 0...(M*N-1), given
 // the shape of the room?
-canDoMove = (i, m) => {
+canDoMove = (i, m, M, MN) => {
     if ((i%M == 0 && m == 'l')
 	|| (i%M == M-1 && m == 'r')
 	|| (i < M && m == 'u')
@@ -128,27 +128,36 @@ canDoMove = (i, m) => {
 // doors in linear coordinates
 var doors = {
     u: HM,
-    l: HN*M,
-    r: HN*M+M-1,
-    d:HM+(N-1)*M
+    l: HN * M,
+    r: HN * M + M - 1,
+    d: HM + (N - 1) * M
 }
 
 // breadth first search for shortest path
-spath = (room, from, to, moves) => {
-    var seen = {}
-    var n = 0
+spath = (room, from, to, N, M) => {
+    var MN = M * N             // basic grid size
+    var moves = {  // moves, as changes in linear coordinate
+	u: -M,
+	d: M,
+	l: -1,
+	r: 1
+    }
+    var seen = {[from]:""}
     var nqueue = [from]
     var queue = []
+
+// can we do move m at position i (in linear coordinates 0...(M*N-1), given
+// the shape of the room?
     while (nqueue.length > 0) {
 	queue = nqueue
 	nqueue = []
 	while (queue.length > 0) {
 	    var pos = queue.shift()
 	    if (pos == to) {
-		return n
+		return seen[pos]
 	    }
 	    for (var m in moves) {
-		if (canDoMove(pos, m)) {
+		if (canDoMove(pos, m, M, MN)) {
 		    var next = pos + moves[m]
 		    if (room[next] != '.') {
 			continue
@@ -156,19 +165,50 @@ spath = (room, from, to, moves) => {
 		    if (seen[next]) {
 			continue
 		    }
-		    seen[next] = true
+		    seen[next] = seen[pos]+m
 		    nqueue.push(next)
 		}
 	    }
 	}
-	n++
     }
     return null
 }
 
-// expand: for each slot in the input, replace it with its
-// mundane or its recursive expansion
-// The input is a 
+// expand: for each slot in the input string, replace it with its
+// mundane (sel=='mun') or its recursive (sel=='rec') expansion
+// The input is a string-representation of square array with n rows
+// and m columns (stored row-by-row), defaulting to N, M.
+// The output is a string representing an array with N^2 rows and M^2 columns
+expand = (src, sel, n=N, m=M) => {
+    var rv = ""
+    var w = m * M, h = n * N // width and height of output
+    for (var i = 0; i < src.length; i += m) { // index of start of row in source
+	for (var k = 0; k < N; k++) { // index of row in replacement array
+	    for (var j = 0; j < m; j++) { // index of slot in row in source
+		var r = rooms[src[i+j]][sel] // replacement value (mun or rec of room at slot in source)
+		if (!r) throw new Error("invalid room at", i+j, src[i+j])
+		rv = rv + r.slice(k * M, (k + 1) * M)
+	    }
+	}
+    }
+    return rv
+}
+
+trace = (room, from, path, N, M) => {
+    var rv = room.split('')
+    rv[from] = 'S'
+    var moves = {  // moves, as changes in linear coordinate
+	u: -M,
+	d: M,
+	l: -1,
+	r: 1
+    }
+    for (m of path) {
+	from += moves[m]
+	rv[from] = 'O'
+    }
+    return rv.join('')
+}
 
 // find shortest paths between all pairs of doors
 // in each mundane expansion
@@ -180,11 +220,15 @@ for (var ir in rooms) {
 	    if (n <= m) {
 		continue
 	    }
-	    r.sp[m+n] = spath(r.mun, doors[m], doors[n], moves)
+	    r.sp[m+n] = spath(r.mun, doors[m], doors[n], N, M)
 	}
     }
 }
 
-
-console.log(JSON.stringify(rooms))
+// example:
+// do one recursive expansion of T and trace path from left centre to right centre
+T=expand(rooms['T'].rec, 'mun')
+p = spath(T,300, 324, 25, 25)
+console.log("path length:", p.length)
+console.log(rect(trace(T, 300, p, 25, 25 ), 25))
 	    
