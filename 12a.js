@@ -1,68 +1,68 @@
 fs = require("fs")
 
-// raw = fs.readFileSync("d12.txt").toString().trim()
+raw = fs.readFileSync("d12.txt").toString().trim()
 
 // example:
-raw = `
-Room "T":
+// raw = `
+// Room "T":
 
-92tt9
-2929t
-TTt2T
-ttt29
-99t9t
+// 92tt9
+// 2929t
+// TTt2T
+// ttt29
+// 99t9t
 
-##.##
-##..#
-..#..
-#...#
-##.##
-
-
-Room "t":
-
-t9tt9
-9t2tt
-t9t9t
-tt22t
-9tt29
-
-##.##
-##..#
-..#..
-#..##
-##.##
+// ##.##
+// ##..#
+// ..#..
+// #...#
+// ##.##
 
 
-Room "9":
+// Room "t":
 
-92229
-ttt9t
-t2ttt
-t9t29
-9tt9t
+// t9tt9
+// 9t2tt
+// t9t9t
+// tt22t
+// 9tt29
 
-##.##
-###.#
-..#..
-#.###
-##.##
+// ##.##
+// ##..#
+// ..#..
+// #..##
+// ##.##
 
 
-Room "2":
+// Room "9":
 
-92299
-222t2
-222t2
-9t222
-29229
+// 92229
+// ttt9t
+// t2ttt
+// t9t29
+// 9tt9t
 
-##.##
-#..##
-..#..
-##..#
-##.##
-`.trim()
+// ##.##
+// ###.#
+// ..#..
+// #.###
+// ##.##
+
+
+// Room "2":
+
+// 92299
+// 222t2
+// 222t2
+// 9t222
+// 29229
+
+// ##.##
+// #..##
+// ..#..
+// ##..#
+// ##.##
+// `.trim()
 
 lines2CharArray = l => l.split('\n').join('').split('')
 rect = (l, N) => Array.from(l.matchAll(new RegExp('.{'+N+'}','g'))).map(x=>x[0]).join('\n')
@@ -227,8 +227,68 @@ for (var ir in rooms) {
 
 // example:
 // do one recursive expansion of T and trace path from left centre to right centre
-T=expand(rooms['T'].rec, 'mun')
-p = spath(T,300, 324, 25, 25)
-console.log("path length:", p.length)
-console.log(rect(trace(T, 300, p, 25, 25 ), 25))
-	    
+// T=expand(rooms['T'].rec, 'mun')
+// N = N * N
+// M = M * M
+// HN = Math.floor(N / 2) // index of mid row
+// HM = Math.floor(M / 2) // index of mid column
+// MN = M * N
+// console.log(rect(T, M))
+// p = spath(T,HN*M, HM*M+M-1, N, M)
+// console.log("path length:", p.length)
+// console.log(rect(trace(T, HN*M, p, N, M ), M))
+
+// expand each room once recursively and once mundanely, and calculate shortest paths from
+// any open locations on each side to the other
+
+// short path for single recursive expansion of room R, side a to side b (a < b)
+// is stored at key 'Rab' in `SP`
+var SP={}
+
+// map for getting linear transforms from coordinates along edge to linear coordinate in cell,
+// for each edge
+
+var edgeToLin = {
+    'l': { m: M*M, b: 0},
+    'u': { m: 1, b: 0},
+    'r': { m : M*M, b: M*M - 1},
+    'd': { m: 1, b: (N * N - 1) * M * M}
+}
+
+for (var rn in rooms) {
+    var r = expand(rooms[rn].rec, 'mun')
+    console.log("Room",rn)
+    console.log(rect(r, M*M))
+    for (var e1 in edgeToLin) {
+	for (var e2 in edgeToLin) {
+	    if (e2 <= e1) {
+		continue
+	    }
+	    var mi = edgeToLin[e1].m
+	    var bi = edgeToLin[e1].b
+	    for (var i = 0; i < N*N; i++) {
+		var ii = mi * i + bi
+		var mj = edgeToLin[e2].m
+		var bj = edgeToLin[e2].b
+		for (var j = 0; j < M*M; j++) {
+		    var jj = mj * j + bj
+		    if (r[ii] == '.' && r[jj] == '.') {
+			var p = spath(r, ii, jj, N*N, M*M)
+			if (p !== null) {
+			    var tag = rn + e1 + e2
+			    if (SP[tag]) {
+				throw new Error ("multiple paths!")
+			    }
+			    SP[tag]=p.length
+			}
+		    }
+		}
+	    }
+	}
+    }
+}
+
+console.log(JSON.stringify(SP))
+
+		
+
