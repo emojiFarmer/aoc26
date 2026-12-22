@@ -92,8 +92,8 @@ roomlines.map( v => {
 	    throw new Error("inconsistent height", N, n)
 	}
     }
-    var mun = g.mun.replaceAll('\n','').split('')
-    var rec = g.rec.replaceAll('\n','').split('')
+    var mun = g.mun.replaceAll('\n','')
+    var rec = g.rec.replaceAll('\n','')
     for (var i in mun) {
 	var row = Math.floor(i / M)
 	var col = i % M
@@ -166,6 +166,12 @@ spath = (room, from, to, moves) => {
     return null
 }
 
+// expand: for each slot in the input, replace it with its
+// mundane or its recursive expansion
+// The input is a 
+
+// find shortest paths between all pairs of doors
+// in each mundane expansion
 for (var ir in rooms) {
     var r = rooms[ir]
     r.sp = {}
@@ -178,6 +184,7 @@ for (var ir in rooms) {
 	}
     }
 }
+
 
 console.log(JSON.stringify(rooms))
 	    
