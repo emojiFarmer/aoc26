@@ -112,6 +112,9 @@ var moves = {  // moves, as changes in linear coordinate
     l: -1,
     r: 1
 }
+
+revMove = m => ({u: 'd', d: 'u', l: 'r', r: 'l'}[m])
+
 // can we do move m at position i (in linear coordinates 0...(M*N-1), given
 // the shape of the room?
 canDoMove = (i, m, M, MN) => {
@@ -140,6 +143,7 @@ spath = (room, from, to, N, M) => {
 	r: 1
     }
     var seen = {[from]:""}
+    var path = {[from]:room[from]}
     var nqueue = [from]
     var queue = []
 
@@ -149,7 +153,7 @@ spath = (room, from, to, N, M) => {
 	while (queue.length > 0) {
 	    var pos = queue.shift()
 	    if (pos == to) {
-		return seen[pos]
+		return {moves: seen[pos], path: path[pos]}
 	    }
 	    for (var m in moves) {
 		if (canDoMove(pos, m, M, MN)) {
@@ -161,6 +165,7 @@ spath = (room, from, to, N, M) => {
 			continue
 		    }
 		    seen[next] = seen[pos] + m
+		    path[next] = path[pos] + room[next]
 		    nqueue.push(next)
 		}
 	    }
@@ -183,9 +188,9 @@ spathadj = (room, from, to, moveIn, moveOut, adj, N, M) => {
 	l: -1,
 	r: 1
     }
-    var revMove = m => ({u: 'd', d: 'u', l: 'r', r: 'l'}[m])
-	
+    
     var seen = {[from]:""}
+    var path = {[from]:room[from]}
     var nqueue = [{pos:from, prevDir: revMove(moveIn)}]
     var queue = []
     var prevDir = revMove(moveIn)
@@ -194,9 +199,9 @@ spathadj = (room, from, to, moveIn, moveOut, adj, N, M) => {
 	nqueue = []
 	while (queue.length > 0) {
 	    var {pos, prevDir} = queue.shift()
-	    console.log("pos=",pos,"; prevDir=",prevDir,", cur=",room[pos])
+//	    console.log("pos=",pos,"; prevDir=",prevDir,", cur=",room[pos])
 	    if (pos == to && adj[room[pos] + prevDir + moveOut]) {
-		return seen[pos]
+		return {moves: seen[pos], path: path[pos]}
 	    }
 	    for (var m in moves) {
 		if (adj[room[pos] + prevDir + m]) {
@@ -205,6 +210,7 @@ spathadj = (room, from, to, moveIn, moveOut, adj, N, M) => {
 			continue
 		    }
 		    seen[next] = seen[pos] + m
+		    path[next] = path[pos] + room[next]
 		    nqueue.push({pos:next, prevDir: revMove(m)})
 		}
 	    }
@@ -249,18 +255,20 @@ trace = (room, from, path, N, M) => {
     return rv.join('')
 }
 
+var SPmun = {}
 // find shortest paths between all pairs of doors
 // in each mundane expansion
 for (var ir in rooms) {
     var r = rooms[ir]
-    r.sp = {}
     for (m in moves) {
 	for (n in moves) {
 	    if (n <= m) {
 		continue
 	    }
-	    r.sp[m+n] = spath(r.mun, doors[m], doors[n], N, M)
-	    r.sp[n+m] = r.sp[m+n] // symmetrize
+	    var sp = spath(r.mun, doors[m], doors[n], N, M)
+	    if (sp === null) continue
+	    SPmun[ir+m+n] = sp.moves
+	    SPmun[ir+n+m] = sp.moves.split('').reverse().map(revMove).join('') // symmetrize
 	}
     }
 }
@@ -283,7 +291,7 @@ for (var ir in rooms) {
 
 // short path for single recursive expansion of room R, side a to side b (a < b)
 // is stored at key 'Rab' in `SP`
-var SP={}
+var SPrec={}
 
 // map for getting linear transforms from coordinates along edge to linear coordinate in cell,
 // for each edge
@@ -316,11 +324,11 @@ for (var rn in rooms) {
 			var p = spath(r, ii, jj, N*N, M*M)
 			if (p !== null) {
 			    var tag = rn + e1 + e2
-			    if (SP[tag]) {
+			    if (SPrec[tag]) {
 				throw new Error ("multiple paths!")
 			    }
-			    SP[tag] = p.length
-			    SP[rn + e2 + e1] = p.length // symmetrize
+			    SPrec[tag] = p.moves
+			    SPrec[rn + e2 + e1] = p.moves.split('').reverse().join('') // symmetrize
 			}
 		    }
 		}
@@ -329,14 +337,83 @@ for (var rn in rooms) {
     }
 }
 
-// new function that finds a shortest path through each room's recursive expansion
-// but only allowing moves that have a shortest path (through the current room)
-// between the incoming edge of the current room and the incoming edge of the possible
-// next room.
+// shortest path within a recursive room expansion, tagged by room+start_edge+end_edge
+var SProom = {}
 
-// then, expand the path sequences recursively, summing shortest path lengths at the final stage.
+for (var ir in rooms) {
+    var r = rooms[ir]
+    for (var m in moves) {
+	for (var n in moves) {
+	    if (n <= m) {
+		continue
+	    }
+	    var sp = spathadj(r.rec, doors[m], doors[n], revMove(m), n, SPrec, N, M)
+	    if (sp === null) continue
+	    SProom[ir+m+n] = sp
+	    SProom[ir+n+m] = {moves: sp.moves.split('').reverse().map(revMove).join(''),
+			      path: sp.path.split('').reverse().join('')}// symmetrize
+	}
+    }
+}
 
-console.log(JSON.stringify(SP))
+// find the shortest path from left to right of the grid obtained by expanding `startroom`
+// `nrec` times recursively, then finally once mundanely.  We assume the nested shortest
+// path structure that has been observed in both the example and actual datasets
+
+doit = (startRoom, nrec, movein='r', moveout='r') => {
+    var p = SProom[startRoom + revMove(movein) + moveout]
+    // recursively expand the path
+    for (var n = 0; n < nrec-1; n++) {
+	var lastmove = revMove(movein)
+	var {path, moves} = SProom[p.path[0] + lastmove + p.moves[0]]
+	for (var i = 0; i < p.moves.length; i++) {
+	    var key = p.path[i] + lastmove + ((i < p.moves.length) ? p.moves[i] : moveout)
+//	    console.log(i, key, path, moves)
+	    var sp = SProom[key]
+	    if (!sp) throw new Error('bad recursive path; key: ' + key)
+	    path += sp.path
+	    moves += sp.moves + p.moves[i]
+	    lastmove = revMove(p.moves[i])
+	}
+	p = {path,moves}
+    }
+    console.log("got p: ", JSON.stringify(p))
+    // expand mundanely
+    var lastmove = revMove(movein)
+    var {path, moves} = SPmun[p.path[0] + lastmove + p.moves[0]]
+    for (var i = 0; i < p.path.length; i++) {
+	console.log('p.path:',p.path,'and p:',p,'and i:',i, 'and p.path[i+1]', p.path[i+1])
+	var key = p.path[i] + lastmove + ((i < p.moves.length) ? p.moves[i] : moveout)
+	console.log("got i, key:", i, key)
+	var sp = SPmun[key]
+	if (!sp) {
+	    console.log("got i, key:", i, key)
+	    console.log("got SPmun:", JSON.stringify(SPmun))
+	    throw new Error('bad mundane path')
+	}
+	path += sp
+//	moves += sp.moves + p.moves[i]
+	lastmove = revMove(p.moves[i])
+    }
+    console.log(path.length)
+}
+
+doit ('T', 2)
+
+	
+	
+    
+// by evaluation of the shortest paths between pairs of edges in the first recursive expansion,
+// it appears that shortest paths in the fully-expanded grid respect the recursive nesting; i.e.
+// at each level of expansion, the path is a concatenation of segments each of which is entirely
+// within the cells at that level of expansion, with a single entry and a single exit from any
+// cell involved.  This means the (length of) the shortest path can be found by depth-first
+// search expansion with summation on the way back up.  Each expansion only uses the shortest
+// path already found for within that cell.
+
+console.log(JSON.stringify(SPmun))
+console.log(JSON.stringify(SPrec))
+console.log(JSON.stringify(SProom))
 
 		
 
