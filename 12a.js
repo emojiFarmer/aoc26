@@ -1,6 +1,6 @@
 fs = require("fs")
 
-//raw = fs.readFileSync("d12.txt").toString().trim()
+raw = fs.readFileSync("d12.txt").toString().trim()
 
 // example:
 raw = `
@@ -273,6 +273,9 @@ for (var ir in rooms) {
     }
 }
 
+// console.log("SPmun:")
+// console.log(JSON.stringify(SPmun))
+
 // example:
 // do one recursive expansion of T and trace path from left centre to right centre
 // T=expand(rooms['T'].rec, 'mun')
@@ -337,6 +340,9 @@ for (var rn in rooms) {
     }
 }
 
+// console.log("SPrec:")
+// console.log(JSON.stringify(SPrec))
+
 // shortest path within a recursive room expansion, tagged by room+start_edge+end_edge
 var SProom = {}
 
@@ -356,6 +362,9 @@ for (var ir in rooms) {
     }
 }
 
+// console.log("SProom:")
+// console.log(JSON.stringify(SProom))
+
 // find the shortest path from left to right of the grid obtained by expanding `startroom`
 // `nrec` times recursively, then finally once mundanely.  We assume the nested shortest
 // path structure that has been observed in both the example and actual datasets
@@ -363,57 +372,43 @@ for (var ir in rooms) {
 doit = (startRoom, nrec, movein='r', moveout='r') => {
     var p = SProom[startRoom + revMove(movein) + moveout]
     // recursively expand the path
-    for (var n = 0; n < nrec-1; n++) {
+    for (var n = 0; n < nrec; n++) {
 	var lastmove = revMove(movein)
-	var {path, moves} = SProom[p.path[0] + lastmove + p.moves[0]]
-	for (var i = 0; i < p.moves.length; i++) {
-	    var key = p.path[i] + lastmove + ((i < p.moves.length) ? p.moves[i] : moveout)
+	var key0 = p.path[0] + lastmove + p.moves[0]
+	var path="", moves=""
+//	console.log("start of recursion: key0:",key0,"path",path,"moves",moves)
+	for (var i = 0; i < p.path.length; i++) {
+	    var thisMove = (i < p.moves.length - 1) ? p.moves[i] : moveout
+	    var key = p.path[i] + lastmove + thisMove
 //	    console.log(i, key, path, moves)
 	    var sp = SProom[key]
+//	    console.log(sp)
 	    if (!sp) throw new Error('bad recursive path; key: ' + key)
 	    path += sp.path
-	    moves += sp.moves + p.moves[i]
-	    lastmove = revMove(p.moves[i])
+	    moves += sp.moves + thisMove
+	    lastmove = revMove(thisMove)
 	}
 	p = {path,moves}
     }
-    console.log("got p: ", JSON.stringify(p))
+//    console.log("got p: ", JSON.stringify(p))
     // expand mundanely
     var lastmove = revMove(movein)
-    var {path, moves} = SPmun[p.path[0] + lastmove + p.moves[0]]
+    var len = 0
     for (var i = 0; i < p.path.length; i++) {
-	console.log('p.path:',p.path,'and p:',p,'and i:',i, 'and p.path[i+1]', p.path[i+1])
-	var key = p.path[i] + lastmove + ((i < p.moves.length) ? p.moves[i] : moveout)
-	console.log("got i, key:", i, key)
+	var thisMove = (i < p.moves.length - 1) ? p.moves[i] : moveout
+	var key = p.path[i] + lastmove + thisMove
 	var sp = SPmun[key]
 	if (!sp) {
 	    console.log("got i, key:", i, key)
 	    console.log("got SPmun:", JSON.stringify(SPmun))
 	    throw new Error('bad mundane path')
 	}
-	path += sp
-//	moves += sp.moves + p.moves[i]
-	lastmove = revMove(p.moves[i])
+	len += sp.length + 1 // extra 1 to move to next room
+	lastmove = revMove(thisMove)
     }
-    console.log(path.length)
+    // drop extra final move
+    --len
+    console.log(len)
 }
 
-doit ('T', 2)
-
-	
-	
-    
-// by evaluation of the shortest paths between pairs of edges in the first recursive expansion,
-// it appears that shortest paths in the fully-expanded grid respect the recursive nesting; i.e.
-// at each level of expansion, the path is a concatenation of segments each of which is entirely
-// within the cells at that level of expansion, with a single entry and a single exit from any
-// cell involved.  This means the (length of) the shortest path can be found by depth-first
-// search expansion with summation on the way back up.  Each expansion only uses the shortest
-// path already found for within that cell.
-
-console.log(JSON.stringify(SPmun))
-console.log(JSON.stringify(SPrec))
-console.log(JSON.stringify(SProom))
-
-		
-
+doit ('T', 8)
