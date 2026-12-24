@@ -178,29 +178,28 @@ spath = (room, from, to, N, M) => {
 // returns a vector of the path, whose elements are like `uTr`
 // which means the path enters room T from its upper edge, then
 // leaves from its right edge.
-spathadj = (room, from, to, moveIn, moveOut, adj, N, M) => {
+spathadj = (room, from, to, edgeIn, edgeOut, adj, N, M) => {
     var MN = M * N             // basic grid size
     var moves = getMoves(M)
     
     var seen = {[from]:true}
     var path = {[from]:[]}
-    var nqueue = [{pos:from, prevDir: revMove(moveIn)}]
+    var nqueue = [{pos:from, prevEdge: revMove(edgeIn)}]
     var queue = []
-    var prevDir = moveIn
     while (nqueue.length > 0) {
 	queue = nqueue
 	nqueue = []
 	while (queue.length > 0) {
-	    var {pos, prevDir} = queue.shift()
+	    var {pos, prevEdge} = queue.shift()
 	    if (pos == to) {
-		var last = revMove(prevDir) + room[pos] + moveOut
+		var last = revMove(prevEdge) + room[pos] + edgeOut
 		if (adj[last]) {
 		    path[pos].push(last)
 		    return path[pos]
 		}
 	    }
 	    for (var m in moves) {
-		var tag = revMove(prevDir) + room[pos] + m
+		var tag = revMove(prevEdge) + room[pos] + m
 		if (adj[tag]) {
 		    var next = pos + moves[m]
 		    if (seen[next]) {
@@ -209,7 +208,7 @@ spathadj = (room, from, to, moveIn, moveOut, adj, N, M) => {
 		    seen[next] = true
 		    path[next] = path[pos].slice()
 		    path[next].push(tag)
-		    nqueue.push({pos:next, prevDir: m})
+		    nqueue.push({pos:next, prevEdge: m})
 		}
 	    }
 	}
@@ -419,23 +418,22 @@ for (var ir in rooms) {
     }
 }
 
-console.log("SProom:",SProom)
+//console.log("SProom:",SProom)
 
 // find all shortest paths for recursive expansion up to the desired depth
 
 var recSP = [{}]
 buildRecSP = (nrec) => {
     var n = 0
-    for (var m in SProom) {
-	var room = SProom[m]
+    for (var m in SPrec) {
+	var room = SPrec[m]
 	for (var i = 0; i < room.length; i++) {
 	    recSP[n][m] = SPrec[m].length
 	}
     }
-    console.log("at level",n,"#keys:", Object.keys(recSP[n]).length)
-    for (var n=1; n <= nrec; n++ ) {
+    for (n=1; n <= nrec; n++ ) {
 	recSP.push({})
-	for (var m in SProom) {
+	for (var m in recSP[n-1]) {
 	    var shortest = ''
 	    // loop through all positions on the two edges
 	    for (var posm of edges[m[0]]) {
@@ -455,17 +453,17 @@ buildRecSP = (nrec) => {
 		    sum += recSP[n-1][pp]
 		}
 		recSP[n][m] = sum + shortest.length - 1
+		recSP[n][m[2]+m[1]+m[0]] = sum + shortest.length - 1
 	    } else {
-		console.log("no shortest path at level", n, "for", m)
+//		console.log("no shortest path at level", n, "for", m)
 	    }
 	}
-	console.log("at level",n,"#keys:", Object.keys(recSP[n]).length)
+//	console.log("at level",n,"#keys:", Object.keys(recSP[n]).length)
     }
 }
 
 buildRecSP(8)
 console.log(recSP[8]['lTr'])
-console.log(recSP)
 
 // WIP:  maybe recursion needs to look at all paths from incoming edge to outgoing edge
 // in recursive expansion.  Seems likely, and that the example data is
