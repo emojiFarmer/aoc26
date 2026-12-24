@@ -453,7 +453,7 @@ buildRecSP = (nrec) => {
                     sum += recSP[n-1][pp]
                 }
                 recSP[n][m] = sum + shortest.length - 1
-                recSP[n][m[2]+m[1]+m[0]] = sum + shortest.length - 1
+                recSP[n][m[2]+m[1]+m[0]] = recSP[n][m]
             }
         }
     }
