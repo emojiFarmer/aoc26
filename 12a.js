@@ -62,7 +62,7 @@ Room "2":
 ##.##
 `.trim()
 
-//raw = fs.readFileSync("d12.txt").toString().trim()
+raw = fs.readFileSync("d12.txt").toString().trim()
 
 lines2CharArray = l => l.split('\n').join('').split('')
 rect = (l, N) => Array.from(l.matchAll(new RegExp('.{'+N+'}','g'))).map(x=>x[0]).join('\n')
@@ -106,12 +106,12 @@ roomlines.map( v => {
     rooms[g.tag] = {mun, rec}
 })
 
-var moves = {  // moves, as changes in linear coordinate
+getMoves = (M) => ({  // moves, as changes in linear coordinate
     u: -M,
     d: M,
     l: -1,
     r: 1
-}
+})
 
 revMove = (m) => ({u: 'd', d: 'u', l: 'r', r: 'l'}[m])
 
@@ -136,12 +136,7 @@ var doors = {
 // breadth first search for shortest path
 spath = (room, from, to, N, M) => {
     var MN = M * N             // basic grid size
-    var moves = {  // moves, as changes in linear coordinate
-	u: -M,
-	d: M,
-	l: -1,
-	r: 1
-    }
+    var moves = getMoves(M)  // moves, as changes in linear coordinate
     var seen = {[from]:""}
     var path = {[from]:room[from]}
     var nqueue = [from]
@@ -176,42 +171,46 @@ spath = (room, from, to, N, M) => {
 
 // breadth first search for shortest path in recursive (not mundane)
 // rooms, with cell adjacencies given like so:
-// {"2lu":24,"2dr":24,"Tlr":40,"tru":24,"tdl":24}
+// {l2u:24, d2r:24, lTr:40, rtu:24, utr:24, dtl:24, ltd:24}
 // which says the only two paths allowed through a cell with 't'
-// are between the cell on the left(l) and the cell above(u)
+// are between the cell on the left(l) and the cell below(d)
 // and between the cell below(d) and the cell to the right (r)
+// returns a vector of the path, whose elements are like `uTr`
+// which means the path enters room T from its upper edge, then
+// leaves from its right edge.
 spathadj = (room, from, to, moveIn, moveOut, adj, N, M) => {
     var MN = M * N             // basic grid size
-    var moves = {  // moves, as changes in linear coordinate
-	u: -M,
-	d: M,
-	l: -1,
-	r: 1
-    }
+    var moves = getMoves(M)
     
-    var seen = {[from]:""}
-    var path = {[from]:room[from]}
+    var seen = {[from]:true}
+    var path = {[from]:[]}
     var nqueue = [{pos:from, prevDir: revMove(moveIn)}]
     var queue = []
-    var prevDir = revMove(moveIn)
+    var prevDir = moveIn
     while (nqueue.length > 0) {
 	queue = nqueue
 	nqueue = []
 	while (queue.length > 0) {
 	    var {pos, prevDir} = queue.shift()
 //	    console.log("pos=",pos,"; prevDir=",prevDir,", cur=",room[pos])
-	    if (pos == to && adj[room[pos] + prevDir + moveOut]) {
-		return {moves: seen[pos], path: path[pos]}
+	    if (pos == to) {
+		var last = revMove(prevDir) + room[pos] + moveOut
+		if (adj[last]) {
+		    path[pos].push(last)
+		    return path[pos]
+		}
 	    }
 	    for (var m in moves) {
-		if (adj[room[pos] + prevDir + m]) {
+		var tag = revMove(prevDir) + room[pos] + m
+		if (adj[tag]) {
 		    var next = pos + moves[m]
 		    if (seen[next]) {
 			continue
 		    }
-		    seen[next] = seen[pos] + m
-		    path[next] = path[pos] + room[next]
-		    nqueue.push({pos:next, prevDir: revMove(m)})
+		    seen[next] = true
+		    path[next] = path[pos].slice()
+		    path[next].push(tag)
+		    nqueue.push({pos:next, prevDir: m})
 		}
 	    }
 	}
@@ -267,6 +266,7 @@ var SPmun = {}
 console.log("SPmun...")
 // find shortest paths between all pairs of doors
 // in each mundane expansion
+var moves = getMoves(M)
 for (var ir in rooms) {
     var r = rooms[ir]
     for (var m in moves) {
@@ -276,8 +276,8 @@ for (var ir in rooms) {
 	    }
 	    var sp = spath(r.mun, doors[m], doors[n], N, M)
 	    if (sp === null) continue
-	    SPmun[ir+m+n] = sp.moves
-	    SPmun[ir+n+m] = sp.moves.split('').reverse().map(revMove).join('') // symmetrize
+	    SPmun[m+ir+n] = sp.moves
+	    SPmun[n+ir+m] = sp.moves.split('').reverse().map(revMove).join('') // symmetrize
 	}
     }
 }
@@ -286,11 +286,11 @@ console.log("calculated")
 // console.log(JSON.stringify(SPmun))
 
 // show each room's mundane path
-for (var k in SPmun) {
-    console.log(k + ":")
-    console.log(rect(trace(rooms[k[0]].mun, doors[k[1]], SPmun[k], N, M, SPmun[k].replaceAll(/./g,'.')+'.'), M))
-    console.log("\n")
-}
+// for (var k in SPmun) {
+//     console.log(k + ":")
+//     console.log(rect(trace(rooms[k[1]].mun, doors[k[0]], SPmun[k], N, M, SPmun[k].replaceAll(/./g,'.')+'.'), M))
+//     console.log("\n")
+// }
 
 
 // example:
@@ -335,8 +335,6 @@ const CACHE_FILE="/tmp/d12SPrec.json"
 if (! fs.existsSync(CACHE_FILE)) {
     for (var rn in rooms) {
 	var r = expand(rooms[rn].rec, 'mun')
-	// console.log("Room",rn)
-	// console.log(rect(r, M*M))
 	for (var e1 in edgeToLin) {
 	    for (var e2 in edgeToLin) {
 		if (e2 <= e1) {
@@ -353,20 +351,13 @@ if (! fs.existsSync(CACHE_FILE)) {
 			if (r[ii] == '.' && r[jj] == '.') {
 			    var p = spath(r, ii, jj, N*N, M*M)
 			    if (p !== null) {
-				var tag = rn + e1 + e2
+				var tag = e1 + rn + e2
 				if (SPrec[tag]) {
 				    throw new Error ("multiple paths!")
 				}
 				SPrec[tag] = p.moves
-				var k = tag
-				//			    console.log(k + ":")
-				//			    console.log(rect(trace(expand(rooms[k[0]].rec, 'mun'), recdoors[k[1]], SPrec[k], N*N, M*M, SPrec[k].replaceAll(/./g,'.')+'.'), M*M))
-				//			    console.log("\n")
-				k = rn + e2 + e1
-				SPrec[rn + e2 + e1] = p.moves.split('').reverse().map(revMove).join('') // symmetrize
-				//			    console.log(k + ":")
-				//			    console.log(rect(trace(expand(rooms[k[0]].rec, 'mun'), recdoors[k[1]], SPrec[k], N*N, M*M, SPrec[k].replaceAll(/./g,'.')+'.'), M*M))
-				//			    console.log("\n")
+				tag = e2 + rn + e1
+				SPrec[tag] = p.moves.split('').reverse().map(revMove).join('') // symmetrize
 			    }
 			}
 		    }
@@ -381,7 +372,10 @@ if (! fs.existsSync(CACHE_FILE)) {
     console.log("read from cache")
 }
 
-// shortest path within a recursive room expansion, tagged by room+start_edge+end_edge
+// shortest path within a recursive room expansion, given the known shortest
+// paths through rooms in the expansion.  Result is tagged by start_edge+room+end_edge
+// and value is the path as an array of similar tags, e.g.
+// lTr,lTr,l2u,d2r, ... where the adjacent edge letters are opposites of each other.
 var SProom = {}
 
 for (var ir in rooms) {
@@ -391,102 +385,43 @@ for (var ir in rooms) {
 	    if (n <= m) {
 		continue
 	    }
-	    var sp = spathadj(r.rec, doors[m], doors[n], revMove(m), n, SPrec, N, M)
+	    var sp = spathadj(r.rec, doors[m], doors[n], m, n, SPrec, N, M)
 	    if (sp === null) continue
-	    var k = ir + m + n
-	    SProom[k] = sp
-	    console.log(k + ":")
-	    console.log(rect(trace(rooms[k[0]].rec, doors[k[1]], SProom[k].moves, N, M, SProom[k].path, '-', '.'), M))
-	    console.log("\n")
-	    k = ir + n + m
-	    SProom[k] = {moves: sp.moves.split('').reverse().map(revMove).join(''),
-			      path: sp.path.split('').reverse().join('')}// symmetrize
-	    console.log(k + ": (sym)")
-	    console.log(rect(trace(rooms[k[0]].rec, doors[k[1]], SProom[k].moves, N, M, SProom[k].path, '-', '.'), M))
-	    console.log("\n")
+	    var tag = m + ir + n
+	    SProom[tag] = sp
+	    tag = n + ir + m
+	    SProom[tag] = sp.slice().reverse().map(x => x[2]+x[1]+x[0]) // symmetrize
 	}
     }
 }
 
-console.log("SProom:")
-console.log(JSON.stringify(SProom))
+console.log("SProom:",SProom)
 
-// find the shortest path from left to right of the grid obtained by expanding `startroom`
-// `nrec` times recursively, then finally once mundanely.  We assume the nested shortest
-// path structure that has been observed in both the example and actual datasets
+// find all shortest paths for recursive expansion up to the desired depth
 
-doit = (startRoom, nrec, movein='r', moveout='r') => {
-    var p = SProom[startRoom + revMove(movein) + moveout]
-    // recursively expand the path
-    for (var n = 0; n < nrec; n++) {
-	var lastmove = revMove(movein)
-	var key0 = p.path[0] + lastmove + p.moves[0]
-	var path="", moves=""
-	console.log("start of recursion: key0:",key0,"path",path,"moves",moves)
-	for (var i = 0; i < p.path.length; i++) {
-	    var thisMove = (i < p.moves.length - 1) ? p.moves[i] : moveout
-	    var key = p.path[i] + lastmove + thisMove
-//	    console.log(i, key, path, moves)
-	    var sp = SProom[key]
-	    console.log(key, sp)
-	    if (!sp) throw new Error('stage ' + n + ': bad recursive path; key: ' + key)
-	    path += sp.path
-	    moves += sp.moves + thisMove
-	    lastmove = revMove(thisMove)
-	}
-	p = {path,moves}
-    }
-//    console.log("got p: ", JSON.stringify(p))
-    // expand mundanely
-    var lastmove = revMove(movein)
-    var len = 0
-    for (var i = 0; i < p.path.length; i++) {
-	var thisMove = (i < p.moves.length - 1) ? p.moves[i] : moveout
-	var key = p.path[i] + lastmove + thisMove
-	var sp = SPmun[key]
-	if (!sp) {
-	    console.log("got i, key:", i, key)
-	    console.log("got SPmun:", JSON.stringify(SPmun))
-	    throw new Error('bad mundane path')
-	}
-	len += sp.length + 1 // extra 1 to move to next room
-	lastmove = revMove(thisMove)
-    }
-    // drop extra final move
-    --len
-    console.log(len)
-}
-
-// doit ('T', 8)
-doit2 = (nrec) => {
-    var recSP = [{}]
+var recSP = [{}]
+buildRecSP = (nrec) => {
     var n = 0
     for (var m in SProom) {
 	var room = SProom[m]
-	console.log("Room:", room)
-	for (var i = 0; i < room.path.length; i++) {
+	for (var i = 0; i < room.length; i++) {
 	    recSP[n][m] = SPrec[m].length
 	}
     }
-    console.log(JSON.stringify(recSP))
-    var sum
-    for (n=1; n < nrec; n++ ) {
-	sum = 0
+    console.log(recSP)
+    for (var n=1; n <= nrec; n++ ) {
 	recSP.push({})
-	var lastMove = 'l'
-	recSP[n][m] = 0
-	    for (var i=0; i < SProom[m].path.length; i++) {
-		var key = SProom[m].path[i] + lastMove + ((i < SProom[m].moves.length) ? SProom[m].moves[i]: 'r')
-		console.log(key, recSP[n-1][key])
+	for (var m in SProom) {
+	    recSP[n][m] = 0
+	    for (var i=0; i < SProom[m].length; i++) {
+		var key = SProom[m][i]
 		recSP[n][m] += recSP[n-1][key]
-		sum += recSP[n][m]
-		lastMove = revMove(SProom[m].moves[i])
 	    }
+	    recSP[n][m] += SProom[m].length - 1
 	}
-	console.log(JSON.stringify(recSP))
-	console.log(sum)
+    console.log(recSP)
     }
-    return sum
 }
 
-console.log(doit2(8))
+buildRecSP(2)
+console.log(recSP[2]['lTr'])
