@@ -62,7 +62,7 @@ Room "2":
 ##.##
 `.trim()
 
-raw = fs.readFileSync("d12.txt").toString().trim()
+//raw = fs.readFileSync("d12.txt").toString().trim()
 
 lines2CharArray = l => l.split('\n').join('').split('')
 rect = (l, N) => Array.from(l.matchAll(new RegExp('.{'+N+'}','g'))).map(x=>x[0]).join('\n')
@@ -192,7 +192,6 @@ spathadj = (room, from, to, moveIn, moveOut, adj, N, M) => {
 	nqueue = []
 	while (queue.length > 0) {
 	    var {pos, prevDir} = queue.shift()
-//	    console.log("pos=",pos,"; prevDir=",prevDir,", cur=",room[pos])
 	    if (pos == to) {
 		var last = revMove(prevDir) + room[pos] + moveOut
 		if (adj[last]) {
@@ -395,7 +394,7 @@ for (var ir in rooms) {
     }
 }
 
-console.log("SProom:",SProom)
+// console.log("SProom:",SProom)
 
 // find all shortest paths for recursive expansion up to the desired depth
 
@@ -408,20 +407,20 @@ buildRecSP = (nrec) => {
 	    recSP[n][m] = SPrec[m].length
 	}
     }
-    console.log(recSP)
     for (var n=1; n <= nrec; n++ ) {
 	recSP.push({})
 	for (var m in SProom) {
-	    recSP[n][m] = 0
-	    for (var i=0; i < SProom[m].length; i++) {
-		var key = SProom[m][i]
-		recSP[n][m] += recSP[n-1][key]
+	    var p = spathadj(rooms[m[1]].rec, doors[m[0]], doors[m[2]], m[0], m[2], recSP[n-1], N, M)
+	    if (p) {
+		var sum = 0
+		for (pp of p) {
+		    sum += recSP[n-1][pp]
+		}
+		recSP[n][m] = sum + p.length - 1
 	    }
-	    recSP[n][m] += SProom[m].length - 1
 	}
-    console.log(recSP)
     }
 }
 
-buildRecSP(2)
-console.log(recSP[2]['lTr'])
+buildRecSP(8)
+console.log(recSP[8]['lTr'])
