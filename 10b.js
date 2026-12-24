@@ -1,9 +1,26 @@
+// Note: as written, this algorithm aborts on problems 1, 2 due
+// to running out of memory storing partial paths.  There might be
+// nodejs options to fix this for a typical laptop.
+
+// However, we were able to relax or tighten the SLACKNESS_CONSTANT
+// around how much worse a next move could leave the products of all the robot's
+// new shortest paths versus the current product of the shortest paths (discarding
+// partial paths that got temporarily worse),
+// to get some upper bounds, and they were tight enough on problems 1 and 2
+// (compared to the lower bounds obtained naively)
+// that we could guess the correct answer with 2 or 3 tries of the AOC oracle.
+// (i.e. try the answer, and see whether it is right)
+
+// Not very satisfying!
+
 // method of commit 8cea47ae73b works quickly on example problems
 // and problems 0, 3, 4:
 //
 // problem 0: 25 ddrrddddrrruurrrrddrrdddd
 // problem 3: 79 rrrrdrrrrrrrrrrddlllldlldrrrrddlllluulddlllddddddrrrrrrddrrddllddllddrrrrrrrrrr
 // problem 4: 513 drrddllddddddddddddddrrrrddrrddrruuuurrddddrruurrrruurrrruuuuuullddddlllluuuuuuuuuulluullllddddrrrrddddlllllluullddlluuuurrrruuuuuurrrrrrrrddrrddddddrrrruuuulluuuurrddrruurrrrrrrrrrddddlluullllddllddllddddddddrrddllddllddddrrrruuuurrddddddddllddddrrrruulluuuurruulluuuuuuuurruulluuuuuurrddddrruuuuuuuurrddddddrrrrrrddrrrrddlllldlllldrrddddrrddddlldllddllddldlurrrulluururrruurddruuuulldrrddddllllluullddllddllddrrrrddrrrdrdddllddllddrrrrddrruulluurrrrddrrrruulluurrrrrruurrddddlldrrdrrddllllddrrrrrrrrrrrrdddddddd
+
+const SLACKNESS_CONSTANT = 1.5
 
 fs = require("fs")
 
@@ -83,7 +100,7 @@ bfs = (A, start, target, moves, shortestPaths) => {
 		    for (r in target) {
 			nextProdShortest *= shortestPaths[r+','+next[r]]
 		    }
-		    if (nextProdShortest / posProdShortest > 1.5) {
+		    if (nextProdShortest / posProdShortest > SLACKNESS_CONSTANT) {
 			continue
 		    }
 		}
