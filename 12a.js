@@ -62,7 +62,7 @@ Room "2":
 ##.##
 `.trim()
 
-//raw = fs.readFileSync("d12.txt").toString().trim()
+raw = fs.readFileSync("d12.txt").toString().trim()
 
 lines2CharArray = l => l.split('\n').join('').split('')
 rect = (l, N) => Array.from(l.matchAll(new RegExp('.{'+N+'}','g'))).map(x=>x[0]).join('\n')
@@ -407,6 +407,7 @@ buildRecSP = (nrec) => {
 	    recSP[n][m] = SPrec[m].length
 	}
     }
+    console.log("at level",n,"#keys:", Object.keys(recSP[n]).length)
     for (var n=1; n <= nrec; n++ ) {
 	recSP.push({})
 	for (var m in SProom) {
@@ -417,10 +418,18 @@ buildRecSP = (nrec) => {
 		    sum += recSP[n-1][pp]
 		}
 		recSP[n][m] = sum + p.length - 1
+	    } else {
+//		console.log("no shortest path at level", n, "for", m)
 	    }
 	}
+	console.log("at level",n,"#keys:", Object.keys(recSP[n]).length)
     }
 }
 
-buildRecSP(8)
-console.log(recSP[8]['lTr'])
+buildRecSP(3)
+console.log(recSP[3]['lTr'])
+console.log(recSP)
+
+// WIP:  maybe recursion needs to look at all paths from incoming edge to outgoing edge
+// in recursive expansion.  Seems likely, and that the example data is
+// a very special case.
