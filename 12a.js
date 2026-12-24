@@ -377,6 +377,18 @@ if (! fs.existsSync(CACHE_FILE)) {
 // lTr,lTr,l2u,d2r, ... where the adjacent edge letters are opposites of each other.
 var SProom = {}
 
+// map from each edge to the array of linear coordinates along it
+var edges = {'u':[], 'd':[], 'l':[], 'r':[]}
+
+for (var i = 0; i < N; i++) {
+    edges['l'].push(i * M)
+    edges['r'].push(i * M + M - 1)
+}
+for (var j = 0; j < M; j++) {
+    edges['u'].push(j)
+    edges['d'].push(j + (N - 1) * M)
+}
+
 for (var ir in rooms) {
     var r = rooms[ir]
     for (var m in moves) {
@@ -384,17 +396,30 @@ for (var ir in rooms) {
 	    if (n <= m) {
 		continue
 	    }
-	    var sp = spathadj(r.rec, doors[m], doors[n], m, n, SPrec, N, M)
-	    if (sp === null) continue
-	    var tag = m + ir + n
-	    SProom[tag] = sp
-	    tag = n + ir + m
-	    SProom[tag] = sp.slice().reverse().map(x => x[2]+x[1]+x[0]) // symmetrize
+	    var shortest = ''
+	    // loop through all positions on the two edges
+	    for (var posm of edges[m]) {
+		for (var posn of edges[n]) {
+		    var sp = spathadj(r.rec, posm, posn, m, n, SPrec, N, M)
+		    if (sp === null) {
+			continue
+		    }
+		    if (shortest === '' || sp.length < shortest.length) {
+			shortest = sp
+		    }
+		}
+	    }
+	    if (shortest != '') {
+		var tag = m + ir + n
+		SProom[tag] = shortest
+		tag = n + ir + m
+		SProom[tag] = shortest.slice().reverse().map(x => x[2]+x[1]+x[0]) // symmetrize
+	    }
 	}
     }
 }
 
-// console.log("SProom:",SProom)
+console.log("SProom:",SProom)
 
 // find all shortest paths for recursive expansion up to the desired depth
 
@@ -411,23 +436,35 @@ buildRecSP = (nrec) => {
     for (var n=1; n <= nrec; n++ ) {
 	recSP.push({})
 	for (var m in SProom) {
-	    var p = spathadj(rooms[m[1]].rec, doors[m[0]], doors[m[2]], m[0], m[2], recSP[n-1], N, M)
-	    if (p) {
+	    var shortest = ''
+	    // loop through all positions on the two edges
+	    for (var posm of edges[m[0]]) {
+		for (var posn of edges[m[2]]) {
+		    var sp = spathadj(rooms[m[1]].rec, posm, posn, m[0], m[2], recSP[n-1], N, M)
+		    if (sp === null) {
+			continue
+		    }
+		    if (shortest === '' || sp.length < shortest.length) {
+			shortest = sp
+		    }
+		}
+	    }		    
+	    if (shortest) {
 		var sum = 0
-		for (pp of p) {
+		for (var pp of shortest) {
 		    sum += recSP[n-1][pp]
 		}
-		recSP[n][m] = sum + p.length - 1
+		recSP[n][m] = sum + shortest.length - 1
 	    } else {
-//		console.log("no shortest path at level", n, "for", m)
+		console.log("no shortest path at level", n, "for", m)
 	    }
 	}
 	console.log("at level",n,"#keys:", Object.keys(recSP[n]).length)
     }
 }
 
-buildRecSP(3)
-console.log(recSP[3]['lTr'])
+buildRecSP(8)
+console.log(recSP[8]['lTr'])
 console.log(recSP)
 
 // WIP:  maybe recursion needs to look at all paths from incoming edge to outgoing edge
