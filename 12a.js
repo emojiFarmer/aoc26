@@ -461,7 +461,3 @@ buildRecSP = (nrec) => {
 
 buildRecSP(8)
 console.log(recSP[8]['lTr'])
-
-// WIP:  maybe recursion needs to look at all paths from incoming edge to outgoing edge
-// in recursive expansion.  Seems likely, and that the example data is
-// a very special case.
