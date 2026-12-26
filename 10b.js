@@ -70,50 +70,50 @@ bfs = (A, start, target, moves, shortestPaths) => {
     var targetLab = target.join(',')
     if (lab == targetLab) return ""
     while (lastQueue.length > 0) {
-	// advance from each position in lastQueue, putting new positions in queue
-	while (lastQueue.length > 0) {
-	    var p = lastQueue.shift()
-	    var posProdShortest = 1
-	    if (shortestPaths) {
-		for (r in target) {
-		    posProdShortest *= shortestPaths[r+','+p.pos[r]]
-		}
-	    }
-	    for (var im in moves) {
-		var m = moves[im]
-		var next = p.pos.slice()
-		var numMoved = 0
-		for (var i in next) {
-		    var nn = next[i] + m
-		    if (A[nn] != '.') continue
-		    next[i] = nn
-		    numMoved++
-		}
-		if (numMoved == 0) continue
-		lab = next.join(',')
-		if (lab in seen) continue
-		if (lab == targetLab) {
-		    return p.moves+im
-		}
-		if (shortestPaths) {
-		    var nextProdShortest = 1
-		    for (r in target) {
-			nextProdShortest *= shortestPaths[r+','+next[r]]
-		    }
-		    if (nextProdShortest / posProdShortest > SLACKNESS_CONSTANT) {
-			continue
-		    }
-		}
-		seen[lab] = null
-		queue.push({pos: next, moves: p.moves+im})
-	    }
-	}
-	lastQueue = queue
-	queue = []
-	if (showDepth) {
-	    depth++
-	    console.log("depth:", depth, "queue size:",lastQueue.length, new Date())
-	}
+        // advance from each position in lastQueue, putting new positions in queue
+        while (lastQueue.length > 0) {
+            var p = lastQueue.shift()
+            var posProdShortest = 1
+            if (shortestPaths) {
+                for (r in target) {
+                    posProdShortest *= shortestPaths[r+','+p.pos[r]]
+                }
+            }
+            for (var im in moves) {
+                var m = moves[im]
+                var next = p.pos.slice()
+                var numMoved = 0
+                for (var i in next) {
+                    var nn = next[i] + m
+                    if (A[nn] != '.') continue
+                    next[i] = nn
+                    numMoved++
+                }
+                if (numMoved == 0) continue
+                lab = next.join(',')
+                if (lab in seen) continue
+                if (lab == targetLab) {
+                    return p.moves+im
+                }
+                if (shortestPaths) {
+                    var nextProdShortest = 1
+                    for (r in target) {
+                        nextProdShortest *= shortestPaths[r+','+next[r]]
+                    }
+                    if (nextProdShortest / posProdShortest > SLACKNESS_CONSTANT) {
+                        continue
+                    }
+                }
+                seen[lab] = null
+                queue.push({pos: next, moves: p.moves+im})
+            }
+        }
+        lastQueue = queue
+        queue = []
+        if (showDepth) {
+            depth++
+            console.log("depth:", depth, "queue size:",lastQueue.length, new Date())
+        }
     }
     return null
 }
@@ -122,24 +122,24 @@ doMoves = (A, start, target, moves, ans) => {
     var targetLab = target.join(',')
     var lab = start.join(',')
     for (var m in ans) {
-	if (lab == targetLab) {
-	    break
-	}
-	if (!m in moves) {
-	    throw new Error("invalid move:", m)
-	}
-	for (var r in start) {
-	    var next = start[r] + moves[ans[m]]
-	    if (A[next] == '.') {
-		start[r] = next
-	    }
-	}
-	lab = start.join(',')
+        if (lab == targetLab) {
+            break
+        }
+        if (!m in moves) {
+            throw new Error("invalid move:", m)
+        }
+        for (var r in start) {
+            var next = start[r] + moves[ans[m]]
+            if (A[next] == '.') {
+                start[r] = next
+            }
+        }
+        lab = start.join(',')
     }
     return lab
 }
 
-	    
+            
     
 // skip easy problems 0, 3, 4, which have these answers:
 // 0: 25  3: 79  4: 513
@@ -170,30 +170,30 @@ for (var p of probs) {
     // the shortest path to the shelter
     showDepth = false
     for (var r = 0; r < robots.length; r++) {
-	var colStart = (laneWidth + 1) * r + 1
-	for (var i = 1; i < N - 1; i++) {
-	    for (var j = 0; j < laneWidth; j++) {
-		var pos = i * M + colStart + j
-		if (A[pos] != '.') continue
-		var soln = bfs(A, [pos], shelters.slice(r, r+1), moves)
-		var shortest = (soln === null) ? Infinity: soln.length
-		shortestPathLength[r+","+pos] = shortest
-	    }
-	}
+        var colStart = (laneWidth + 1) * r + 1
+        for (var i = 1; i < N - 1; i++) {
+            for (var j = 0; j < laneWidth; j++) {
+                var pos = i * M + colStart + j
+                if (A[pos] != '.') continue
+                var soln = bfs(A, [pos], shelters.slice(r, r+1), moves)
+                var shortest = (soln === null) ? Infinity: soln.length
+                shortestPathLength[r+","+pos] = shortest
+            }
+        }
     }
     showDepth = true
     soln = bfs(A, robots, shelters, moves, shortestPathLength)
     if (soln === null) {
-	throw new Error("no solution")
+        throw new Error("no solution")
     }
     var targetLab = shelters.join(',')
     var lab = doMoves(A, robots, shelters, moves, soln)
     if (lab != targetLab) {
-	
-	console.log("soln invalid:",soln, targetLab, lab)
-	throw new Error("invalid")
+        
+        console.log("soln invalid:",soln, targetLab, lab)
+        throw new Error("invalid")
     } else {
-	console.log("Verified!")
+        console.log("Verified!")
     }
     console.log("got", soln.length, soln)
     prod *= (soln == null) ? Infinity: soln.length
