@@ -192,16 +192,6 @@ class Sys {
 	}
 	return true
     }
-
-    // backsolve to get value for given var; requires having called gramShmidt for
-    // as many consecutive j as return true.
-    backSolve(x) {
-	if (! x in this.colByName) {
-	    throw new Error("invalid column name",x)
-	}
-	var j = this.colByName[x]
-	var i = j
-    }
 }
 
 class Loc {
@@ -247,6 +237,12 @@ for (i = 0; i < m.m; i++) {
 }
 
 LOC='X'
+// backsolve from upper-triangular matrix
+// Wwe got lucky and the assumptions in this quick and dirty backsolve
+// algorithm were met!  (I tried the solution obtained this way and
+// it was correct; had it not been, I'd have had to implement a
+// general-case backsolver.)  It seemed likely this simple approach
+// would suffice, given the existence of an answer!
 var coeffs = m.rows[m.colByName[LOC]].slice(m.colByName[LOC])
 var rhs = m.rhs.slice(m.colByName[LOC])
 var ans = rhs[0]
