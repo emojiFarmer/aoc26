@@ -26,143 +26,143 @@ parsed = lines.map( l => rx.exec(l).groups)
 // quick and dirty integer interval arithmetic
 class iv {
     constructor(a, b) {
-	if (a === undefined) {
-	    this.empty = true
-	}
-	b = b??a
-	this.a = Math.min(a, b)
-	this.b = Math.max(a, b)
+        if (a === undefined) {
+            this.empty = true
+        }
+        b = b??a
+        this.a = Math.min(a, b)
+        this.b = Math.max(a, b)
     }
     static is(n) {
-	return n.constructor.name === 'iv'
+        return n.constructor.name === 'iv'
     }
     laps(x) {
-	return ! (this.a > x.b || x.a > this.b)
+        return ! (this.a > x.b || x.a > this.b)
     }
     before(x) {
-	return (! this.laps(x)) && this.b < x.a
+        return (! this.laps(x)) && this.b < x.a
     }
     after(x) {
-	return (! this.laps(x)) && this.a > x.b
+        return (! this.laps(x)) && this.a > x.b
     }    
     intersect(x) {
-	if (! this.laps(x)) {
-	    return new iv()
-	}
-	return new iv(Math.max(this.a, x.a), Math.min(this.b, x.b))
+        if (! this.laps(x)) {
+            return new iv()
+        }
+        return new iv(Math.max(this.a, x.a), Math.min(this.b, x.b))
     }
     sub(x) {
-	if (! this.laps(x)) {
-	    return [this]
-	}
-	if (x.a <= this.a && x.b >= this.b) {
-	    return [new iv()]
-	}
-	if (this.a < x.a && this.b > x.b) {
-	    return [new iv(this.a, x.a-1), new iv(x.b+1, this.b)]
-	}
-	if (x.a <= this.a) {
-	    return [new iv(x.b+1, this.b)]
-	} else {
-	    return [new iv(this.a, x.a-1)]
-	}
+        if (! this.laps(x)) {
+            return [this]
+        }
+        if (x.a <= this.a && x.b >= this.b) {
+            return [new iv()]
+        }
+        if (this.a < x.a && this.b > x.b) {
+            return [new iv(this.a, x.a-1), new iv(x.b+1, this.b)]
+        }
+        if (x.a <= this.a) {
+            return [new iv(x.b+1, this.b)]
+        } else {
+            return [new iv(this.a, x.a-1)]
+        }
     }
 }
 
 
 class ivset {
     constructor(...n) {
-	if (n.length == 0) {
-	    this.ivs = []
-	} else if (iv.is(n[0])) {
-	    this.ivs = [n[0]]
-	} else {
-	    this.ivs = [new iv(...n)]
-	}
+        if (n.length == 0) {
+            this.ivs = []
+        } else if (iv.is(n[0])) {
+            this.ivs = [n[0]]
+        } else {
+            this.ivs = [new iv(...n)]
+        }
     }
     static is(s) {
-	return s.constructor.name === 'ivset'
+        return s.constructor.name === 'ivset'
     }
     add(s) {
-	var rv = new ivset()
-	rv.ivs = [...this.ivs, ...s.ivs]
-	rv.norm()
-	return(rv)
+        var rv = new ivset()
+        rv.ivs = [...this.ivs, ...s.ivs]
+        rv.norm()
+        return(rv)
     }
     norm() {
-	this.ivs.sort((x, y) => (x.a-y.a))
-	var i = 0
-	while (i < this.ivs.length - 1) {
-	    if (this.ivs[i].b >= this.ivs[i+1].a-1) {
-		this.ivs.splice(i, 2, new iv(this.ivs[i].a, this.ivs[i+1].b))
-	    } else {
-		i++
-	    }
-	}
+        this.ivs.sort((x, y) => (x.a-y.a))
+        var i = 0
+        while (i < this.ivs.length - 1) {
+            if (this.ivs[i].b >= this.ivs[i+1].a-1) {
+                this.ivs.splice(i, 2, new iv(this.ivs[i].a, this.ivs[i+1].b))
+            } else {
+                i++
+            }
+        }
     }
     intersect(s) {
-	var rv = new ivset()
-	var i = 0
-	var j = 0
-	while (i < this.ivs.length && j < s.ivs.length) {
-	    if (this.ivs[i].before(s.ivs[j])) {
-		i++
-		continue
-	    }
-	    if (s.ivs[j].before(this.ivs[i])) {
-		j++
-		continue
-	    }
-	    rv.ivs.push(this.ivs[i].intersect(s.ivs[j]))
-	    if (this.ivs[i].b <= s.ivs[j].b) {
-		i++
-	    } else {
-		j++
-	    }
-	}
-	return rv
+        var rv = new ivset()
+        var i = 0
+        var j = 0
+        while (i < this.ivs.length && j < s.ivs.length) {
+            if (this.ivs[i].before(s.ivs[j])) {
+                i++
+                continue
+            }
+            if (s.ivs[j].before(this.ivs[i])) {
+                j++
+                continue
+            }
+            rv.ivs.push(this.ivs[i].intersect(s.ivs[j]))
+            if (this.ivs[i].b <= s.ivs[j].b) {
+                i++
+            } else {
+                j++
+            }
+        }
+        return rv
     }
     invert() {
-	if (this.ivs.length == 0) {
-	    return new ivset(-Infinity, Infinity)
-	}
-	var rv = new ivset()
-	var x = -Infinity
-	for (var i = 0; i < this.ivs.length; i++) {
-	    if (x < this.ivs[i].a) {
-		rv.ivs.push(new iv(x, this.ivs[i].a - 1))
-	    }
-	    x = this.ivs[i].b + 1
-	}
-	var e = this.ivs.slice(-1)[0].b
-	if (e < Infinity) {
-	    rv.ivs.push(new iv(e+1, Infinity))
-	}
-	rv.norm()
-	return(rv)
+        if (this.ivs.length == 0) {
+            return new ivset(-Infinity, Infinity)
+        }
+        var rv = new ivset()
+        var x = -Infinity
+        for (var i = 0; i < this.ivs.length; i++) {
+            if (x < this.ivs[i].a) {
+                rv.ivs.push(new iv(x, this.ivs[i].a - 1))
+            }
+            x = this.ivs[i].b + 1
+        }
+        var e = this.ivs.slice(-1)[0].b
+        if (e < Infinity) {
+            rv.ivs.push(new iv(e+1, Infinity))
+        }
+        rv.norm()
+        return(rv)
     }
     sub(s) {
-	return this.intersect(s.invert())
+        return this.intersect(s.invert())
     }
     // apply a function to all endpoints of intervals, then clean up
     apply(f) {
-	var rv = new ivset()
-	rv.ivs = this.ivs.map(i => new iv(f(i.a), f(i.b)))
-	rv.norm()
-	return rv
+        var rv = new ivset()
+        rv.ivs = this.ivs.map(i => new iv(f(i.a), f(i.b)))
+        rv.norm()
+        return rv
     }
     // size
     size() {
-	var n = 0
-	for (var i of this.ivs) {
-	    if (i.a == -Infinity) {
-		return Infinity
-	    } else if (i.b == Infinity) {
-		return Infinity
-	    }
-	    n += i.b - i.a + 1
-	}
-	return n
+        var n = 0
+        for (var i of this.ivs) {
+            if (i.a == -Infinity) {
+                return Infinity
+            } else if (i.b == Infinity) {
+                return Infinity
+            }
+            n += i.b - i.a + 1
+        }
+        return n
     }
 }
 
@@ -171,28 +171,28 @@ parsed.map( p => {
     p.subFrom = nannul(Number(p.subFrom))
     p.targ = nannul(Number(p.targ))
     p.fwd = (x) => {
-	if ((p.comp === '>' && x <= p.targ) || (p.comp === '<' && x >= p.targ)) {
-	    return x
-	}
-	if (p.add !== null) {
-	    return x + p.add
-	} else {
-	    return p.subFrom - x
-	}
+        if ((p.comp === '>' && x <= p.targ) || (p.comp === '<' && x >= p.targ)) {
+            return x
+        }
+        if (p.add !== null) {
+            return x + p.add
+        } else {
+            return p.subFrom - x
+        }
     }
     p.rev = (x) => {
-	if (p.add !== null) {
-	    return x - p.add
-	} else {
-	    return p.subFrom - x
-	}
+        if (p.add !== null) {
+            return x - p.add
+        } else {
+            return p.subFrom - x
+        }
     }
     if (! p.comp) {
-	p.domain = new ivset(new iv(-Infinity, Infinity))
+        p.domain = new ivset(new iv(-Infinity, Infinity))
     } else if (p.comp == '<') {
-	p.domain = new ivset(new iv(-Infinity, p.targ - 1))
+        p.domain = new ivset(new iv(-Infinity, p.targ - 1))
     } else {
-	p.domain = new ivset(new iv(p.targ + 1, Infinity))
+        p.domain = new ivset(new iv(p.targ + 1, Infinity))
     }
 })
 
